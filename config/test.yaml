@@ -1,0 +1,49 @@
+data:
+  batch_size_test: 100000
+model:
+  backbone:
+    init_args:
+      output: spikes
+      threshold_out: null
+  metrics:
+    test:
+      AccuracyMacro:
+        class_path: metrics.multiclass_metrics.MulticlassAccuracy
+        init_args:
+          average: "macro"
+          num_classes: 5
+      AccuracyMicro:
+        class_path: metrics.multiclass_metrics.MulticlassAccuracy
+        init_args:
+          average: "micro"
+          num_classes: 5
+  monitored_thresholds:
+  - null
+  non_scalar_metrics:
+    TableResults:
+      class_path: metrics.non_scalar_metrics.TableResults
+      init_args:
+        class_names:
+        - glass
+        - gun
+        - scream
+        - no spikes
+        - multiple outputs
+        execute_per: step
+        num_extra_classes: 2
+        stage: test
+  predictor:
+    class_path: predictions.PredictMostActive
+    init_args:
+      signal_type: spikes
+trainer:
+  accelerator: gpu
+  devices: 1
+  log_every_n_steps: 1
+  logger:
+  - class_path: pytorch_lightning.loggers.MLFlowLogger
+    init_args:
+      experiment_name: test
+      run_name: test_x
+      save_dir: ./mlruns
+  max_epochs: 1
