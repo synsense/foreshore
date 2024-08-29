@@ -1,5 +1,3 @@
-import numpy as np
-import sys
 from rockpool.devices.xylo.syns65302.xylo_a3_devkit_utils import find_xylo_a3_boards
 
 def find_xylo():

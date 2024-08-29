@@ -122,12 +122,15 @@ if __name__ == "__main__":
     exp = XyloLive(path_to_ckpt = model_path, trained_ckpt= trained_model)
     exp.xylo_setup()
 
+    test_wav_files = [9,33,50,172,173,277,322,578,588,643,739,827,883,912,995]
+
     # Open the wav files folder and start playing the audio files
-    for i in range(10):
+    for i in test_wav_files:
         test_file = os.path.join(test_audio_path,f"sample_{i}.wav")
 
         duration, wave_obj = exp.get_wave_object(test_file)
         play_obj = wave_obj.play()
         output, rec = exp.run_model(duration)
+        print('class:', np.unique(np.where(rec['Spikes']!=0)[1]))
 
         play_obj.wait_done()
