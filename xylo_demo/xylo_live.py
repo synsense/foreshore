@@ -8,7 +8,6 @@ import simpleaudio as sa
 import sys
 
 sys.path.append("/home/karlaburelo/Repositories/rare-sound-detection/")
-import time
 from xylosim_utils import load_ckpt_into_backbone
 import rockpool.devices.xylo.syns65302 as x
 from rockpool.devices.xylo.syns65302 import config_from_specification
@@ -35,10 +34,17 @@ class XyloLive:
         spec.update(q.global_quantize(**spec))
         # print(spec['threshold_out'])
         if thr_out is not None:
-            print(spec['threshold_out'])
-            # config.operation_mode = samna.xyloCore2.OperationMode.Manual
-            spec['threshold_out'][0] = thr_out
-            print(spec['threshold_out'])
+            # if only one value was given for the threshold out, we use the same for all the neurons
+            print(f"Previous threhsold values: {spec['threshold_out']}")
+            if (isinstance(thr_out, int)):
+                spec['threshold_out'][:] = thr_out
+            # if we got a list, we set the individual thresholds accordingly
+            elif (isinstance(thr_out, list)):
+                if len(thr_out) == len(spec['threshold_out']):
+                    spec['threshold_out'] = thr_out
+                else:
+                    print("Threhsold out should either be a constant or a list with the lenght of the output neurons")
+            print(f"New threshold values: {spec['threshold_out']}")
 
         self.xylo_conf , is_valid, message = config_from_specification(**spec)
         return self.xylo_conf 
@@ -120,7 +126,7 @@ if __name__ == "__main__":
 
     # Create XyloLive object and set it up
     exp = XyloLive(path_to_ckpt = model_path, trained_ckpt= trained_model)
-    exp.xylo_setup()
+    exp.xylo_setup(thr_out = 600)
 
     test_wav_files = [9,33,50,172,173,277,322,578,588,643,739,827,883,912,995]
 
