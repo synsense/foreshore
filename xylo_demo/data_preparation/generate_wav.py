@@ -9,8 +9,7 @@ def generate_wav(in_path, out_path):
     batch_size , _ = data.shape
     if not os.path.exists(out_path):
         os.mkdir(out_path)
-    # for s in range(batch_size):
-    for s in range(100):
+    for s in range(batch_size):
         sample_name = f"sample_{str(s)}.wav"
         save_name = os.path.join(out_path,sample_name)
         sample = data[s,:]
@@ -21,7 +20,7 @@ def generate_wav(in_path, out_path):
 if __name__ == '__main__':
 
     repo_path = "/home/karlaburelo/Repositories/rare-sound-detection"
-    partition = 'test'
+    partition = 'val'
     partition_folder = f"{partition}_original_data"
     audio_array_filename = "rare_sound_3_second_samples.npy"
 
