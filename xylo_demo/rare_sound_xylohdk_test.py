@@ -73,7 +73,7 @@ class basic_deployment(XyloLive):
             # will be +2 from the number of classes. In this example the prediciton will be 4
             self.extra_classes = 2
             if np.sum(spike_sum_per_neuron) == 0:
-                predicted_label = self.num_classes + 1
+                predicted_label = self.num_classes
                 max_spikes = 0
                 latency = 'Nan' 
                 print(f"Sample {i}: \nNo neuron respond to this audio, label is assigned to {predicted_label}\n"+ 
@@ -88,7 +88,7 @@ class basic_deployment(XyloLive):
                 max_spikes_2nd = np.max(spike_sum_per_neuron)
                 # if second most active neuron is as active as most active neuron pick n_classes+2
                 if max_spikes == max_spikes_2nd:
-                    predicted_label = self.num_classes + 2 # We predict an extra class, which represents that more than one neuron spike
+                    predicted_label = self.num_classes + 1 # We predict an extra class, which represents that more than one neuron spike
                     print(f"Sample {i}: \nMore than one neuron spike {max_spikes} times, not reliable output \n"+ 
                           f"True label is {labels[i]}")
                 else:
@@ -115,54 +115,51 @@ class basic_deployment(XyloLive):
 
         return self.metrics(results, labels)
     
-    def calculate_TN(self,matrix,i):
-        sum_elements = 0
-        for j in range(matrix.shape[0]):
-            for k in range(matrix.shape[0]):
-                if i != j and i != k:
-                    sum_elements += matrix[j,k]
-        return sum_elements
+    def confmat_elements(self, pred, labels, num_classes_metrics):
+        tp = pred == labels
+        tp_bins = labels[tp]
+
+        if len(tp_bins):
+            tp_sum = np.bincount(tp_bins, minlength=num_classes_metrics)
+        else:
+            true_sum = pred_sum = tp_sum = np.zeros(num_classes_metrics)
+
+        if len(pred):
+            pred_sum = np.bincount(pred, minlength=num_classes_metrics)
+        if len(labels):
+            true_sum = np.bincount(labels, minlength=num_classes_metrics)
+
+        fp = pred_sum - tp_sum
+        fn = true_sum - tp_sum
+        tp = tp_sum
+
+        tn = pred.shape[0] - tp - fp - fn
+
+        return tp, tn, fp, fn
     
     def metrics(self, results, labels):
         metrics = {}
         num_classes_metrics = self.num_classes + self.extra_classes
 
-        confusion_matrix = ConfusionMatrix_(task="multiclass", num_classes=num_classes_metrics)
-        # Change arrays into tensor to use torchmetrics
-        pred_tensor = torch.from_numpy(results['predictions'])
-        labels_tensor = torch.from_numpy(labels)  
-        confusion_matrix.update(pred_tensor, labels_tensor)
-
-        confmat = confusion_matrix.compute()
-
-        # Initialize the metrics table that will contain Accuracy, MissRate and FPR
-        TP = torch.zeros(num_classes_metrics)
-        TN = torch.zeros(num_classes_metrics)
-        FP = torch.zeros(num_classes_metrics)
-        FN = torch.zeros(num_classes_metrics)
-
         # Calculate TP, TN, FP and FN
-        for i in range(confmat.shape[0]):
-            TP[i] = confmat[i,i]
-            TN[i] = self.calculate_TN(confmat,i)
-            FP[i] = torch.sum(confmat[:,i]) - confmat[i,i]
-            FN[i] = torch.sum(confmat[i,:]) - confmat[i,i]
+        TP,TN,FP,FN = self.confmat_elements(results['predictions'], labels, num_classes_metrics)
 
         # Calculate metrics
         Accuracy = (TP + TN)/(TP+TN+FP+FN)
-        MissRate = FN/(TP+FP)
-        FPR = FP/(TN+FN) 
-        Precision = torch.divide(TP,(TP+FP))
+        MissRate = np.divide(FN,(TP+FN))
+        FPR = np.divide(FP,(TN+FP))
+        Precision = np.divide(TP,(TP+FP))
+        TPR_Recall = np.divide(TP,(TP+FN))
 
         # Add values to metrics table
-        metrics['Accuracy'] = Accuracy.numpy()[:-self.extra_classes]
-        metrics['MissRate'] = MissRate.numpy()[:-self.extra_classes]
-        metrics['FPR'] = FPR.numpy()[:-self.extra_classes]
-        metrics['Precision'] = Precision.numpy()[:-self.extra_classes]
-        metrics['TPR']= 1 - metrics['MissRate'] 
+        metrics['Accuracy'] = Accuracy[:-self.extra_classes]
+        metrics['MissRate'] = MissRate[:-self.extra_classes]
+        metrics['FPR'] = FPR[:-self.extra_classes]
+        metrics['Precision'] = Precision[:-self.extra_classes]
+        metrics['TPR_Recall']= TPR_Recall[:-self.extra_classes]
 
         # We maybe would like to implement a true positive and false positive latency in the future
-        print('FPR, MissRate, Accuracy', metrics['FPR'],metrics['MissRate'],metrics['Accuracy'] )
+        print('Accuracy', metrics['Accuracy'])
         np.save(os.path.join(f"{self.save_path}", f"metrics_{self.save_tag}"), metrics)
 
         return  metrics['MissRate'], metrics['FPR'] 
@@ -177,9 +174,9 @@ if __name__ == '__main__':
     partition_folder = f"{partition}_original_data"
     audio_array_filename = "rare_sound_3_second_samples.npy"
     test_path = f"{repo_path}/{partition_folder}/{audio_array_filename}"
-    wav_path = repo_path + "test_original_data/temporal_wav_folder/"
+    wav_path = repo_path + f"{partition_folder}/wav_files/"
 
-    thr_out = 200
+    thr_out = [1200,300,200]
     exp = basic_deployment(model_path, trained_model, input_type = 'audio', record_power = False)
     exp.xylo_setup(thr_out = thr_out)
     tag = "test_basic_deployment"
