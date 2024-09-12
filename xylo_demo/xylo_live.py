@@ -47,6 +47,8 @@ class XyloLive:
             print(f"New threshold values: {spec['threshold_out']}")
 
         self.xylo_conf , is_valid, message = config_from_specification(**spec)
+        self.xylo_conf.input_source = samna.xyloAudio3.InputSource.Pdm
+        self.xylo_conf.debug.event_input_enable = True
         return self.xylo_conf 
         # print(spec['threshold_out'])
 
@@ -120,8 +122,8 @@ if __name__ == "__main__":
 
     # Set your paths
     repo_path = "/home/karlaburelo/Repositories/rare-sound-detection/"
-    model_path = repo_path + "experiments/trained_checkpoints/afesim3_external/mlruns/120795146835229447/0e481d254c7b4799a223b2bc9a3efa06/"
-    trained_model = "checkpoints/epoch=99-acc_micro=0.9464-th=0.90.ckpt"
+    model_path = repo_path + "experiments/trained_checkpoints/afesim3_external/mlruns/120795146835229447/bfcbbf287e4b4a6c8a9c909b8da17639/"
+    trained_model = "checkpoints/epoch=497-acc_macro=0.9684-th=0.70.ckpt"
     test_audio_path = repo_path + "test_original_data/temporal_wav_folder/"
 
     # Create XyloLive object and set it up
