@@ -1,5 +1,6 @@
 import numpy as np
 import torch
+import time
 import os 
 import sys
 sys.path.append("/home/karlaburelo/Repositories/rare-sound-detection/")
@@ -75,7 +76,7 @@ class basic_deployment(XyloLive):
             if np.sum(spike_sum_per_neuron) == 0:
                 predicted_label = self.num_classes
                 max_spikes = 0
-                latency = 'Nan' 
+                latency = np.nan
                 print(f"Sample {i}: \nNo neuron respond to this audio, label is assigned to {predicted_label}\n"+ 
                       f"True label is {labels[i]}")
             else:
@@ -99,9 +100,9 @@ class basic_deployment(XyloLive):
             predictions.append(predicted_label)
             spike_number.append(max_spikes)
             latencies.append(latency)
-            # time.sleep(3.0)
+            time.sleep(3.0)
             results['predictions'] = np.asarray(predictions)
-            results['spike_number'] = np.asarray(latencies)
+            results['spike_number'] = np.asarray(spike_number)
             results['latencies'] = np.asarray(latencies)  
         
             if self.record_power:
@@ -168,9 +169,9 @@ if __name__ == '__main__':
 
     # Set your paths
     repo_path = "/home/karlaburelo/Repositories/rare-sound-detection/"
-    model_path = repo_path + "experiments/trained_checkpoints/afesim3_external/mlruns/120795146835229447/0e481d254c7b4799a223b2bc9a3efa06/"
-    trained_model = "checkpoints/epoch=99-acc_micro=0.9464-th=0.90.ckpt"
-    partition = 'test'
+    model_path = repo_path + "experiments/trained_checkpoints/afesim3_external/mlruns/120795146835229447/bfcbbf287e4b4a6c8a9c909b8da17639/"
+    trained_model = "checkpoints/epoch=497-acc_macro=0.9684-th=0.70.ckpt"
+    partition = 'val'
     partition_folder = f"{partition}_original_data"
     audio_array_filename = "rare_sound_3_second_samples.npy"
     test_path = f"{repo_path}/{partition_folder}/{audio_array_filename}"
@@ -178,6 +179,7 @@ if __name__ == '__main__':
 
     thr_out = [1200,300,200]
     exp = basic_deployment(model_path, trained_model, input_type = 'audio', record_power = False)
-    exp.xylo_setup(thr_out = thr_out)
+    #exp.xylo_setup(thr_out = thr_out)
+    exp.xylo_setup()
     tag = "test_basic_deployment"
     exp.xylo_test(test_path = test_path,save_tag=tag, wav_path=wav_path, save_path = None)
