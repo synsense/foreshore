@@ -10,7 +10,7 @@ from rockpool.nn.modules import LIFTorch
 sys.path.append("/home/karlaburelo/Repositories/rare-sound-detection/")
 from metrics import * #NOTE: check metrics
 
-def load_ckpt_into_backbone(path_to_ckpt:str,ckpt:str, replace_with_liftorch:bool=False): 
+def load_ckpt_into_backbone(path_to_ckpt:str,ckpt:str,replace_with_liftorch:bool=False): 
     """ takes the path to trained checkpoint, generates backbone, 
         removes extra keys and loads the checkpoint into the backbone
 
@@ -40,8 +40,11 @@ def load_ckpt_into_backbone(path_to_ckpt:str,ckpt:str, replace_with_liftorch:boo
         N_mod = globals()[N_mod.split('.')[-1]] #NOTE: what is this line doing?
 
     dt = train_config['model']['backbone']['init_args']['dt']
+
+    # Read threshold_out from checkpoint
+    best_th = float(ckpt.split('th=')[-1].split('.ckpt')[0])
     # building model architecture 
-    model = SynNet(n_channels=N_chan, n_classes=Nc, size_hidden_layers=N_hid, time_constants_per_layer = Tcs, neuron_model= N_mod)
+    model = SynNet(n_channels=N_chan, n_classes=Nc, size_hidden_layers=N_hid, time_constants_per_layer = Tcs, neuron_model= N_mod, threshold_out=best_th)
     # loading the trained checkpoint
     trained_ckpt = torch.load(path_to_ckpt + ckpt, map_location=torch.device('cpu'))
     trained_state_dict = trained_ckpt['state_dict']
@@ -66,6 +69,7 @@ def load_ckpt_into_backbone(path_to_ckpt:str,ckpt:str, replace_with_liftorch:boo
     for k in trained_state_dict.keys():
         new_json[k.split('model.')[1]] =  trained_state_dict[k]
 
+    '''    
     temp_conversion = {'0_LinearTorch':'0_linear', '1_LIFTorch':'0_neurons','3_LinearTorch':'1_linear', '4_LIFTorch':'1_neurons', 
                        '6_LinearTorch':'2_linear', '7_LIFTorch':'2_neurons',  '9_LinearTorch':'out_linear', '10_LIFTorch':'out_neurons'}
     updated_dict = {}
@@ -74,11 +78,11 @@ def load_ckpt_into_backbone(path_to_ckpt:str,ckpt:str, replace_with_liftorch:boo
             if (k__) in k:
                 k_ = k.replace(k__, temp_conversion[k__])
                 updated_dict[k_] = new_json[k]
-
+    '''
 
     #loading the trained checkpoint into 
-    #model.load_state_dict(new_json)
-    model.load_state_dict(updated_dict)
+    model.load_state_dict(new_json)
+    #model.load_state_dict(updated_dict)
     # to save the checkpoint with corrected keys
     trained_json = model.to_json()
     with open(path_to_ckpt + 'to_deploy_inXyloSim.json','w') as f:
