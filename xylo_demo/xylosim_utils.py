@@ -1,4 +1,5 @@
 import torch
+import os
 import numpy as np
 import sys
 import json
@@ -8,9 +9,47 @@ from rockpool.nn.networks import SynNet
 from rockpool.nn.modules import LIFTorch
 
 sys.path.append("/home/karlaburelo/Repositories/rare-sound-detection/")
-from metrics import * #NOTE: check metrics
+from metrics import * #NOTE: check metrics\
+from data_module import RaresoundsDataModule
 
-def load_ckpt_into_backbone(path_to_ckpt:str,ckpt:str,replace_with_liftorch:bool=False): 
+def get_json_ckpt(state_dict,replace_with_liftorch):
+    # removing loss as key
+    del state_dict['losses.peak_loss.weight']
+
+    # the dictionary will have the name of the model as key, 
+    # if we change form Exodus to LIFTorch, we also need to change the key name
+    if replace_with_liftorch:
+        new_trained_state_dict = {}
+        for k_ in state_dict.keys():
+            if 'Exodus' in k_:
+                k = k_.replace('Exodus', 'Torch')
+            else:
+                k = k_    
+            new_trained_state_dict[k] = state_dict[k_]
+        state_dict = new_trained_state_dict
+        
+    #making the keys match to the SynNet dict
+    new_json = {}
+    for k in state_dict.keys():
+        new_json[k.split('model.')[1]] =  state_dict[k]
+           
+    # NOTE: If you have a checkpoint from a Synnet model trained before August 2024, you need to replace the name of the layers
+    # using the commented code below. Otherwise you will have a mistmatch of the names between the new-generated-model dictionart
+    # and the saved checkpoint 
+    '''    
+    temp_conversion = {'0_LinearTorch':'0_linear', '1_LIFTorch':'0_neurons','3_LinearTorch':'1_linear', '4_LIFTorch':'1_neurons', 
+                       '6_LinearTorch':'2_linear', '7_LIFTorch':'2_neurons',  '9_LinearTorch':'out_linear', '10_LIFTorch':'out_neurons'}
+    updated_dict = {}
+    for k__ in temp_conversion.keys():
+        for k in new_json.keys():
+            if (k__) in k:
+                k_ = k.replace(k__, temp_conversion[k__])
+                updated_dict[k_] = new_json[k]
+    return updated_dict
+    '''
+    return new_json
+
+def load_ckpt_into_backbone(path_to_ckpt:str,ckpt:str,reset_json:bool=False): 
     """ takes the path to trained checkpoint, generates backbone, 
         removes extra keys and loads the checkpoint into the backbone
 
@@ -27,68 +66,118 @@ def load_ckpt_into_backbone(path_to_ckpt:str,ckpt:str,replace_with_liftorch:bool
     with open(train_config_path, 'r') as f:
         train_config = yaml.safe_load(f)
 
-    Nc = train_config['model']['backbone']['init_args']['n_classes']  #n_classes 
-    N_chan = train_config['model']['backbone']['init_args']['n_channels'] #n_channels
-    N_hid = train_config['model']['backbone']['init_args']['size_hidden_layers'] #size_hidden_layers
-    Tcs = train_config['model']['backbone']['init_args']['time_constants_per_layer'] #time_constants_per_layer
-
-    # NOTE: we might define this as default Ture and think of even eliminating the parameter from the function
-    if replace_with_liftorch:
+    # gather all the parameters used to generate the model
+    init_params = {}
+    for key in train_config['model']['backbone']['init_args'].keys():
+        init_params[key] = train_config['model']['backbone']['init_args'][key]
+    
+    # If the model was trained using LIFExodus, we need to change the deployment model to LIFTorch
+    replace_with_liftorch = False
+    N_mod =  train_config['model']['backbone']['init_args']['neuron_model']
+    if 'LIFExodus' in N_mod:
         N_mod =  LIFTorch #neuron_model
+        replace_with_liftorch = True
     else:
-        N_mod =  train_config['model']['backbone']['init_args']['neuron_model'] #neuron_model
-        N_mod = globals()[N_mod.split('.')[-1]] #NOTE: what is this line doing?
+        #import model 
+        N_mod = globals()[N_mod.split('.')[-1]]
 
-    dt = train_config['model']['backbone']['init_args']['dt']
-
-    # Read threshold_out from checkpoint
+    # pass the model to the init parameters
+    init_params['neuron_model'] = N_mod
+    # read threshold_out from checkpoint and pass to init parameters
     best_th = float(ckpt.split('th=')[-1].split('.ckpt')[0])
-    # building model architecture 
-    model = SynNet(n_channels=N_chan, n_classes=Nc, size_hidden_layers=N_hid, time_constants_per_layer = Tcs, neuron_model= N_mod, threshold_out=best_th)
-    # loading the trained checkpoint
-    trained_ckpt = torch.load(path_to_ckpt + ckpt, map_location=torch.device('cpu'))
-    trained_state_dict = trained_ckpt['state_dict']
-    # removing loss as key
-    del trained_state_dict['losses.peak_loss.weight']
+    init_params['output'] = 'spikes'
+    init_params['threshold_out'] = best_th
 
-    # NOTE: we might need to adjust this based on the changes to Synnet in August 2024, where the name of the 
-    # layers changed and will result in a mistmatch of the names in the dictionaries of the new generated model
-    # and the one saved in the checkpoint 
-    if replace_with_liftorch:
-        new_trained_state_dict = {}
-        for k_ in trained_state_dict.keys():
-            if 'Exodus' in k_:
-                k = k_.replace('Exodus', 'Torch')
-            else:
-                k = k_    
-            new_trained_state_dict[k] = trained_state_dict[k_]
-        trained_state_dict = new_trained_state_dict
-            
-    #making the keys match to the SynNet dict
-    new_json = {}
-    for k in trained_state_dict.keys():
-        new_json[k.split('model.')[1]] =  trained_state_dict[k]
+    # building model architecture 
+    model = SynNet(**init_params)
+    # check if json with state dictionary exist and if we want to reset the json dictionary or not
+    json_ckpt = path_to_ckpt + 'to_deploy_inXyloSim.json'
+    if os.path.exists(json_ckpt) and reset_json == False:
+        model.load(json_ckpt)
+    else:
+        # loading the trained checkpoint from thunder
+        trained_ckpt = torch.load(path_to_ckpt + ckpt, map_location=torch.device('cpu'))
+        trained_state_dict = trained_ckpt['state_dict']
+        # getting back the json dictionary
+        json_ckpt = get_json_ckpt(state_dict=trained_state_dict,replace_with_liftorch=replace_with_liftorch)
+        model.load_state_dict(json_ckpt)
+        # save the checkpoint with corrected keys
+        trained_json = model.to_json()
+        with open(path_to_ckpt + 'to_deploy_inXyloSim.json','w') as f:
+            json.dump(trained_json, f)
+
+    dt = init_params['dt'] 
+    return model , dt
+
+# TODO: This fucntion should only receive the config file and retrieve the
+# data parameters from there. At the moment, we are passing the transform parameters because 
+# we are having trouble reading those.
+
+def load_data_from_checkpoint(path_to_ckpt:str, partition, batch_size, save_path, transform): 
+    config_path = path_to_ckpt + 'config.yaml'
+    with open(config_path, 'r') as f:
+        config_path = yaml.safe_load(f)
+
+    # Get data parameters 
+    params_dataset = config_path['data']['params_dataset']
+    cache_path = config_path['data']['cache_path']
 
     '''    
-    temp_conversion = {'0_LinearTorch':'0_linear', '1_LIFTorch':'0_neurons','3_LinearTorch':'1_linear', '4_LIFTorch':'1_neurons', 
-                       '6_LinearTorch':'2_linear', '7_LIFTorch':'2_neurons',  '9_LinearTorch':'out_linear', '10_LIFTorch':'out_neurons'}
-    updated_dict = {}
-    for k__ in temp_conversion.keys():
-        for k in new_json.keys():
-            if (k__) in k:
-                k_ = k.replace(k__, temp_conversion[k__])
-                updated_dict[k_] = new_json[k]
-    '''
+    # Get data tranforms
+    # this is usually a longer process since we have to retrieve each path and initial 
+    # parameters of each transformed used to call the data during training
+    used_transform = config_path['data']['transform']
+    for transform in used_transform:
+        module = transform['class_path']
+        name_transform = module.spli('.')[-1]
+        module_path = module.split(f".{name_transform}")[0]
+        # import the transform
+        exec(f"from {module_path} import {name_transform} as {name_transform}")
+        # exec(f"{str(name_transform)} = {loaded_module}")
 
-    #loading the trained checkpoint into 
-    model.load_state_dict(new_json)
-    #model.load_state_dict(updated_dict)
-    # to save the checkpoint with corrected keys
-    trained_json = model.to_json()
-    with open(path_to_ckpt + 'to_deploy_inXyloSim.json','w') as f:
-        json.dump(trained_json, f)
+        # This should return the list with transforms
+        transform = []
+        '''
+    
 
-    return model , dt
+    if partition == 'val':
+        batch_size_train = 10000
+        batch_size_val = batch_size
+        atch_size_test = 10000
+
+    elif partition == 'test':
+        batch_size_train = 10000
+        batch_size_val = 100
+        atch_size_test = batch_size
+
+    dl = RaresoundsDataModule(
+        batch_size_train = batch_size_train, batch_size_val = batch_size_val, batch_size_test = atch_size_test,
+        params_dataset = params_dataset,
+        transform=transform,
+        cache_path=cache_path, 
+        reset_cache=False, 
+    )
+
+    dl.setup()
+
+    if partition == 'val':
+        dataloader = dl.val_dataloader()
+
+    elif partition == 'test':
+        dataloader = dl.test_dataloader()
+
+    data_test, label_test = next(iter(dataloader))
+    data = {}
+    data['data'] =  data_test.squeeze().detach().numpy()
+    data['label'] = label_test.squeeze().detach().numpy()
+
+    # np.save(save_name, data)
+
+
+    save_name = f"{save_path}/{partition}_input_data.npy"
+    np.save(save_name, data)
+
+    return data
 
 
 def XyloSim_inference(data: torch.tensor, model, recording = False, output_mode = 'spikes'):
