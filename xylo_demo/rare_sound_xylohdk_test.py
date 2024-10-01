@@ -1,14 +1,10 @@
 import numpy as np
-import torch
 import time
 import os 
 import sys
 sys.path.append("/home/karlaburelo/Repositories/rare-sound-detection/")
 from xylo_demo.xylo_live import XyloLive
-import matplotlib.pyplot as plt
 import numpy as np
-from PIL import Image
-from torchmetrics import ConfusionMatrix as ConfusionMatrix_
 
 class basic_deployment(XyloLive):
     def __init__(self, path_to_ckpt, trained_ckpt, input_type, record_power):
@@ -46,8 +42,6 @@ class basic_deployment(XyloLive):
         # Prepare lists to save prediciton, spikes and some other power test results
         predictions, spike_number, latencies, core_powers, io_powers = [],[],[],[],[]
 
-        # test_wav_files = [9,33,50,172,173,277,322,578,588,643,739,827,883,912,995] # CAMBIAR!
-        # for j, i in enumerate(test_wav_files):  #CAMBIAR!
         for i in range(batch_size):
             if wav_path is None:
                 test_file = (test_data['sample_rate'], test_data['data'][i, :])
@@ -57,7 +51,7 @@ class basic_deployment(XyloLive):
 
             duration, wave_obj = self.get_wave_object(test_file)
             play_obj = wave_obj.play()
-            self.out, rec = self.run_model(duration)
+            self.out = self.run_model(duration)
             play_obj.wait_done()
             
             # Insert the prediction of your model here
@@ -66,6 +60,11 @@ class basic_deployment(XyloLive):
             # sum activity of all the neurons by counting the spikes
             model_output = np.asarray(self.out)
             spike_sum_per_neuron = np.sum(model_output, axis=0)
+            if i ==  0:
+                debug_results_spikenum = np.atleast_2d(np.copy(spike_sum_per_neuron))
+            else:
+                debug_results_spikenum = np.concatenate((debug_results_spikenum, np.atleast_2d(np.copy(spike_sum_per_neuron))), axis =0)
+            print(f"Sample:{i}, label:{labels[i]}, output:{spike_sum_per_neuron} ")   
             self.num_classes = spike_sum_per_neuron.shape[0]
             # If no neuron spike, predict an extra class that indicates no neuron spike.
             # Here we define it as +1 from the number of classes. For example, if you have classe
@@ -100,7 +99,7 @@ class basic_deployment(XyloLive):
             predictions.append(predicted_label)
             spike_number.append(max_spikes)
             latencies.append(latency)
-            time.sleep(3.0)
+            #time.sleep(3.0)
             results['predictions'] = np.asarray(predictions)
             results['spike_number'] = np.asarray(spike_number)
             results['latencies'] = np.asarray(latencies)  
@@ -109,7 +108,8 @@ class basic_deployment(XyloLive):
                 results['core_power'], results['io_power'] = core_powers, io_powers
     
             # Save results
-            np.save(os.path.join(f"{self.save_path}", f"results_{self.save_tag}"), results)
+            np.save(os.path.join(f"{self.save_path}", f"{self.save_tag}"), results)
+            np.save(os.path.join(f"{self.save_path}", f"debug_spikes_{self.save_tag}"), debug_results_spikenum)
 
             # Perform metrics on saved results
             self.metrics(results, labels[:i+1])
@@ -177,9 +177,9 @@ if __name__ == '__main__':
     test_path = f"{repo_path}/{partition_folder}/{audio_array_filename}"
     wav_path = repo_path + f"{partition_folder}/wav_files/"
 
-    thr_out = [1200,300,200]
-    exp = basic_deployment(model_path, trained_model, input_type = 'audio', record_power = False)
-    #exp.xylo_setup(thr_out = thr_out)
-    exp.xylo_setup()
-    tag = "test_basic_deployment"
+    thr_out = [int(417*2), int(240/2), 373/2]
+    exp = basic_deployment(model_path, trained_model, input_type = 'audio', record_power = True)
+    exp.xylo_setup(thr_out = thr_out)
+    #exp.xylo_setup()
+    tag = "debug_ch_quantize_behavior"
     exp.xylo_test(test_path = test_path,save_tag=tag, wav_path=wav_path, save_path = None)
