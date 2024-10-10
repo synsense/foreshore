@@ -2,7 +2,6 @@ import numpy as np
 import time
 import os 
 import sys
-sys.path.append("/home/karlaburelo/Repositories/rare-sound-detection/")
 from xylo_live import XyloLive
 import numpy as np
 
