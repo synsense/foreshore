@@ -7,7 +7,8 @@ from scipy.io import wavfile
 import simpleaudio as sa
 import sys
 
-sys.path.append("/home/karlaburelo/Repositories/rare-sound-detection/")
+# sys.path.append("/home/karlaburelo/Repositories/rare-sound-detection/")
+sys.path.append("/Users/karla/Repositories/rare-sound-detection")
 from xylosim_utils import load_ckpt_into_backbone
 import rockpool.devices.xylo.syns65302 as x
 from rockpool.devices.xylo.syns65302 import config_from_specification
@@ -28,7 +29,7 @@ class XyloLive:
 
    
     def get_xylo_config(self, thr_out):
-        self.model, self.dt = load_ckpt_into_backbone(self.path_to_ckpt, self.ckpt, reset_json=True)
+        self.model, self.dt = load_ckpt_into_backbone(self.path_to_ckpt, self.ckpt, reset_json=False)
         model_graph = self.model.as_graph()
         spec = x.mapper(model_graph, weight_dtype='float', threshold_dtype='float', dash_dtype='float')
         spec.update(q.channel_quantize(**spec))
@@ -68,9 +69,9 @@ class XyloLive:
         # N = int((duration)/self.afe_dt)
         N = int((duration)/self.afe_dt)
         self.xylo_monitor.reset_state()
-        out, _, _ = self.xylo_monitor.evolve(record=False, record_power=self.record_power, read_timeout = duration)
+        out, _, rec = self.xylo_monitor.evolve(record=False, record_power=self.record_power, read_timeout = duration)
         
-        return out   
+        return out, rec  
 
     def get_wave_object(self, test_file): 
         if self.input_type == 'audio':
@@ -102,21 +103,19 @@ class XyloLive:
 if __name__ == "__main__":
 
     # MODEL PATHS
-    repo_path = "/home/karlaburelo/Repositories/rare-sound-detection/"
-    # model_path = repo_path + "experiments/trained_checkpoints/afesim3_external/mlruns/120795146835229447/bfcbbf287e4b4a6c8a9c909b8da17639/"
-    # trained_model = "checkpoints/epoch=497-acc_macro=0.9684-th=0.70.ckpt"
-    model_path = repo_path + "experiments/trained_checkpoints/afesim3_external/mlruns/120795146835229447/cf3b1784cc194f9f8a06df10bc9ddab1/"
+    repo_path = "/Users/karla/Repositories/rare-sound-detection"
+    model_path = os.path.join(repo_path, "experiments/cf3b1784cc194f9f8a06df10bc9ddab1/")
     trained_model = "checkpoints/epoch=311-acc_macro=0.9690-th=0.80.ckpt"
 
     # AUDIO PATHS
     partition = 'val'
-    data_folder= "/opt/hdds/karla6/mivia-audio-events/array_data/"
+    data_folder = os.path.join(repo_path, "array_data/")
     partition_folder = os.path.join(data_folder, f"{partition}_data")
     data_config_folder = '28616bf33829798b84af3d20f3a8d2837e30c6ea/wav_files/'
     wav_files = os.path.join(partition_folder, data_config_folder)
 
     # Create XyloLive object and set it up
-    exp = XyloLive(path_to_ckpt = model_path, trained_ckpt= trained_model)
+    exp = XyloLive(path_to_ckpt = model_path, trained_ckpt= "checkpoints/th=0.8.ckpt")
     exp.xylo_setup()
 
     good_gun_samples = [1277,543,1602,1258,11]
