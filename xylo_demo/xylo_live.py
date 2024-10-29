@@ -28,7 +28,7 @@ class XyloLive:
 
    
     def get_xylo_config(self, thr_out):
-        self.model, self.dt = load_ckpt_into_backbone(self.path_to_ckpt, self.ckpt, reset_json=True)
+        self.model, self.dt = load_ckpt_into_backbone(self.path_to_ckpt, self.ckpt, reset_json=False)
         model_graph = self.model.as_graph()
         spec = x.mapper(model_graph, weight_dtype='float', threshold_dtype='float', dash_dtype='float')
         spec.update(q.channel_quantize(**spec))
@@ -52,7 +52,7 @@ class XyloLive:
     def get_xylo_monitor(self):
         self.xylo_node = find_xylo()
         self.xylo_conf.operation_mode = samna.xyloAudio3.OperationMode.RealTime
-        self.xylo_monitor = XyloMonitor(device=self.xylo_node, config=self.xylo_conf, dt = self.dt, output_mode='Spike', dn_enable = True, digital_microphone=True)
+        self.xylo_monitor = XyloMonitor(device=self.xylo_node, config=self.xylo_conf, dt = self.dt, output_mode='Spike', dn_active = True, digital_microphone=True)
         self.xylo_monitor.apply_configuration(self.xylo_conf)
       
     def xylo_setup(self, thr_out = None, config = None, dt = None):
