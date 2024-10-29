@@ -114,9 +114,9 @@ class basic_deployment(XyloLive):
                 results['analog_power'].append(list(rec['analog_power']))
                 results['digital_power'].append(list(rec['digital_power']))
             
-            # Save results
-            np.save(os.path.join(f"{self.save_path}", f"{self.save_tag}"), results)
-            np.save(os.path.join(f"{self.save_path}", f"debug_spikes_{self.save_tag}"), debug_results_spikenum)
+            # # Save results
+            # np.save(os.path.join(f"{self.save_path}", f"{self.save_tag}"), results)
+            # np.save(os.path.join(f"{self.save_path}", f"spikes_{self.save_tag}"), debug_results_spikenum)
 
             # Perform metrics on saved results
             # self.metrics(results, labels[:i+1])
@@ -175,9 +175,14 @@ class basic_deployment(XyloLive):
 if __name__ == '__main__':
 
     # MODEL PATHS
+    # Model trained with divisive normalization:
+    # repo_path = "/Users/karla/Repositories/rare-sound-detection"
+    # model_path = os.path.join(repo_path, "experiments/cf3b1784cc194f9f8a06df10bc9ddab1/")
+    # Model retrain with divisive normalization but eliminating the transients at the begining of the sample
     repo_path = "/Users/karla/Repositories/rare-sound-detection"
-    model_path = os.path.join(repo_path, "experiments/cf3b1784cc194f9f8a06df10bc9ddab1/")
-    trained_model = "checkpoints/th=0.80.ckpt"
+    model_path = os.path.join(repo_path, "experiments/8f654c3751c549fc81d900840ed11829/")
+    trained_model = f"{model_path}checkpoints/th=1.00.ckpt"
+    save_results_path = f"{repo_path}/xylohdk_test_results/8f654c3751c549fc81d900840ed11829/"
 
     # AUDIO PATHS
     partition = 'val'
@@ -189,5 +194,5 @@ if __name__ == '__main__':
 
     exp = basic_deployment(model_path, trained_model, input_type = 'audio', record_power = False)
     exp.xylo_setup()
-    tag = "test_original_th"
-    exp.xylo_test(test_path = audio_array_data,save_tag=tag, wav_path=wav_file_folder, save_path = None)
+    tag = "check_xylo_monitor"
+    exp.xylo_test(test_path = audio_array_data,save_tag=tag, wav_path=wav_file_folder, save_path = save_results_path)
