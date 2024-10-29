@@ -2,8 +2,7 @@ import numpy as np
 import time
 import os 
 import sys
-sys.path.append("/home/karlaburelo/Repositories/rare-sound-detection/")
-from xylo_demo.xylo_live import XyloLive
+from xylo_live import XyloLive
 import numpy as np
 
 class basic_deployment(XyloLive):
@@ -51,7 +50,7 @@ class basic_deployment(XyloLive):
 
             duration, wave_obj = self.get_wave_object(test_file)
             play_obj = wave_obj.play()
-            self.out = self.run_model(duration)
+            self.out, rec = self.run_model(duration)
             play_obj.wait_done()
             
             # Insert the prediction of your model here
@@ -103,18 +102,26 @@ class basic_deployment(XyloLive):
             results['predictions'] = np.asarray(predictions)
             results['spike_number'] = np.asarray(spike_number)
             results['latencies'] = np.asarray(latencies)  
-        
+
+            # Register power meassurements if recording
             if self.record_power:
-                results['core_power'], results['io_power'] = core_powers, io_powers
-    
-            # Save results
-            np.save(os.path.join(f"{self.save_path}", f"{self.save_tag}"), results)
-            np.save(os.path.join(f"{self.save_path}", f"debug_spikes_{self.save_tag}"), debug_results_spikenum)
+                if 'io_power' not in results.keys():
+                    results['io_power'] = []
+                    results['analog_power'] = []
+                    results['digital_power'] = []
+
+                results['io_power'].append(list(rec['io_power']))
+                results['analog_power'].append(list(rec['analog_power']))
+                results['digital_power'].append(list(rec['digital_power']))
+            
+            # # Save results
+            # np.save(os.path.join(f"{self.save_path}", f"{self.save_tag}"), results)
+            # np.save(os.path.join(f"{self.save_path}", f"spikes_{self.save_tag}"), debug_results_spikenum)
 
             # Perform metrics on saved results
-            self.metrics(results, labels[:i+1])
+            # self.metrics(results, labels[:i+1])
 
-        return self.metrics(results, labels)
+        # return self.metrics(results, labels)
     
     def confmat_elements(self, pred, labels, num_classes_metrics):
         tp = pred == labels
@@ -167,19 +174,25 @@ class basic_deployment(XyloLive):
 
 if __name__ == '__main__':
 
-    # Set your paths
-    repo_path = "/home/karlaburelo/Repositories/rare-sound-detection/"
-    model_path = repo_path + "experiments/trained_checkpoints/afesim3_external/mlruns/120795146835229447/bfcbbf287e4b4a6c8a9c909b8da17639/"
-    trained_model = "checkpoints/epoch=497-acc_macro=0.9684-th=0.70.ckpt"
-    partition = 'val'
-    partition_folder = f"{partition}_original_data"
-    audio_array_filename = "rare_sound_3_second_samples.npy"
-    test_path = f"{repo_path}/{partition_folder}/{audio_array_filename}"
-    wav_path = repo_path + f"{partition_folder}/wav_files/"
+    # MODEL PATHS
+    # Model trained with divisive normalization:
+    # repo_path = "/Users/karla/Repositories/rare-sound-detection"
+    # model_path = os.path.join(repo_path, "experiments/cf3b1784cc194f9f8a06df10bc9ddab1/")
+    # Model retrain with divisive normalization but eliminating the transients at the begining of the sample
+    repo_path = "/Users/karla/Repositories/rare-sound-detection"
+    model_path = os.path.join(repo_path, "experiments/8f654c3751c549fc81d900840ed11829/")
+    trained_model = f"{model_path}checkpoints/th=1.00.ckpt"
+    save_results_path = f"{repo_path}/xylohdk_test_results/8f654c3751c549fc81d900840ed11829/"
 
-    thr_out = [int(417*2), int(240/2), 373/2]
-    exp = basic_deployment(model_path, trained_model, input_type = 'audio', record_power = True)
-    exp.xylo_setup(thr_out = thr_out)
-    #exp.xylo_setup()
-    tag = "debug_ch_quantize_behavior"
-    exp.xylo_test(test_path = test_path,save_tag=tag, wav_path=wav_path, save_path = None)
+    # AUDIO PATHS
+    partition = 'val'
+    data_folder = os.path.join(repo_path, "array_data/")
+    partition_folder = os.path.join(data_folder, f"{partition}_data")
+    audio_data_folder = os.path.join(partition_folder, "28616bf33829798b84af3d20f3a8d2837e30c6ea/")
+    wav_file_folder = os.path.join(audio_data_folder, "wav_files/")
+    audio_array_data = os.path.join(audio_data_folder, "array_data.npy")
+
+    exp = basic_deployment(model_path, trained_model, input_type = 'audio', record_power = False)
+    exp.xylo_setup()
+    tag = "check_xylo_monitor"
+    exp.xylo_test(test_path = audio_array_data,save_tag=tag, wav_path=wav_file_folder, save_path = save_results_path)

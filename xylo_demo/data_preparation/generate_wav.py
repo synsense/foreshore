@@ -19,14 +19,18 @@ def generate_wav(in_path, out_path):
 
 if __name__ == '__main__':
 
-    repo_path = "/home/karlaburelo/Repositories/rare-sound-detection"
+    # MODEL PATHS
+    repo_path = "/Users/karla/Repositories/rare-sound-detection"
     partition = 'val'
-    partition_folder = f"{partition}_original_data"
-    audio_array_filename = "rare_sound_3_second_samples.npy"
+    data_folder = os.path.join(repo_path, "array_data/")
+    partition_folder = os.path.join(data_folder, f"{partition}_data")
+    data_config_folder = '28616bf33829798b84af3d20f3a8d2837e30c6ea/'
+    array_data_path = os.path.join(partition_folder,data_config_folder)
+    audio_array_filename = os.path.join(array_data_path,"array_data.npy")
 
     aduio_array_path = f"{repo_path}/{partition_folder}/{audio_array_filename}"
-    wav_path = f"{repo_path}/{partition_folder}/wav_files/"
+    wav_path = os.path.join(array_data_path, "wav_files/")
 
-    generate_wav(in_path = aduio_array_path,
+    generate_wav(in_path = audio_array_filename,
                  out_path = wav_path)
 
