@@ -20,8 +20,14 @@ record_states = False
 # ------------------------------------------- Checkpoint paths ------------------------------------------- #
 # model_path = repo_path + "experiments/trained_checkpoints/afesim3_external/mlruns/120795146835229447/bfcbbf287e4b4a6c8a9c909b8da17639/"
 # trained_model = "checkpoints/epoch=497-acc_macro=0.9684-th=0.70.ckpt"
-model_path = repo_path + "experiments/trained_checkpoints/afesim3_external/mlruns/120795146835229447/cf3b1784cc194f9f8a06df10bc9ddab1/"
-trained_model = "checkpoints/epoch=311-acc_macro=0.9690-th=0.80.ckpt"
+
+# Model trained with divisive normalizaiton:
+#model_path = repo_path + "experiments/trained_checkpoints/afesim3_external/mlruns/120795146835229447/cf3b1784cc194f9f8a06df10bc9ddab1/"
+#trained_model = "checkpoints/epoch=311-acc_macro=0.9690-th=0.80.ckpt"
+
+# Model also trained with divisive normalization but removing the transient (by Dylan):
+model_path = repo_path + "experiments/trained_checkpoints/afesim3_external/mlruns/952876130222250560/8f654c3751c549fc81d900840ed11829/"
+trained_model = "checkpoints/epoch=468-acc_macro=0.9656-th=1.00.ckpt"
 partition = 'val'
 
 # ------------------------------------------- Save result paths ------------------------------------------- #
