@@ -69,7 +69,8 @@ class XyloLive:
         # N = int((duration)/self.afe_dt)
         N = int((duration)/self.afe_dt)
         self.xylo_monitor.reset_state()
-        out, _, rec = self.xylo_monitor.evolve(record=False, record_power=self.record_power, read_timeout = duration)
+        sim_input_data = np.zeros((N,16))
+        out, _, rec = self.xylo_monitor.evolve(input_data = sim_input_data,record=False, record_power=self.record_power,)
         
         return out, rec  
 
