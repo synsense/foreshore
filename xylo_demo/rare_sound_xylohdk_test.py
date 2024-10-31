@@ -1,7 +1,5 @@
 import numpy as np
-import time
 import os 
-import sys
 from xylo_live import XyloLive
 import numpy as np
 
@@ -115,8 +113,8 @@ class basic_deployment(XyloLive):
                 results['digital_power'].append(list(rec['digital_power']))
             
             # # Save results
-            # np.save(os.path.join(f"{self.save_path}", f"{self.save_tag}"), results)
-            # np.save(os.path.join(f"{self.save_path}", f"spikes_{self.save_tag}"), debug_results_spikenum)
+            np.save(os.path.join(f"{self.save_path}", f"{self.save_tag}"), results)
+            np.save(os.path.join(f"{self.save_path}", f"spikes_{self.save_tag}"), debug_results_spikenum)
 
             # Perform metrics on saved results
             # self.metrics(results, labels[:i+1])
