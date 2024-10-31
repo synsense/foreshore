@@ -1,24 +1,42 @@
 import numpy as np
 import os 
-import simpleaudio as sa
-import sys
 from rare_sound_xylohdk_test import basic_deployment
 
 # Set your paths
-repo_path = "/home/karlaburelo/Repositories/rare-sound-detection/"
-model_path = repo_path + "experiments/trained_checkpoints/afesim3_external/mlruns/120795146835229447/bfcbbf287e4b4a6c8a9c909b8da17639/"
-trained_model = "checkpoints/epoch=497-acc_macro=0.9684-th=0.70.ckpt"
+# MODEL PATHS
+repo_path = "/Users/karla/Repositories/rare-sound-detection"
+model_path = os.path.join(repo_path, "experiments/8f654c3751c549fc81d900840ed11829/")
+trained_model = f"{model_path}checkpoints/th=1.00.ckpt"
+save_results_path = f"{repo_path}/xylohdk_test_results/8f654c3751c549fc81d900840ed11829/"
+
+# AUDIO PATHS
 partition = 'val'
-partition_folder = f"{partition}_original_data"
-audio_array_filename = "rare_sound_3_second_samples.npy"
-test_path = f"{repo_path}/{partition_folder}/{audio_array_filename}"
-wav_path = repo_path + f"{partition_folder}/wav_files/"
+data_folder = os.path.join(repo_path, "array_data/")
+partition_folder = os.path.join(data_folder, f"{partition}_data")
+audio_data_folder = os.path.join(partition_folder, "28616bf33829798b84af3d20f3a8d2837e30c6ea/")
+wav_file_folder = os.path.join(audio_data_folder, "wav_files/")
+audio_array_data = os.path.join(audio_data_folder, "array_data.npy")
 
 # Read treshold from terminal arguments
-thr_out = int(sys.argv[1])
+# option = int(sys.argv[1])
+option = 0
 
+if option == 0:
+    thr_out = [742,93,152]
+
+elif option == 1:
+    thr_out = [806,62,91]
+
+else:
+    print('Not valid option')
+    thr_out = np.nan
+
+# SAVE PATHS
+save_path = os.path.join(repo_path, "xylohdk_test_results")
+unique_folder_name = save_results_path.split('/')[-2]
+save_path = os.path.join(save_path, f"{unique_folder_name}/")
 # Prepare tag name for saving the results
-tag = f"test_basic_deployment_val_thr_out={str(thr_out)}"
+tag = f"{partition}_no_transient_th={thr_out[0]}_{thr_out[1]}_{thr_out[2]}"
 
 # Initialize the basic deployment test and set ut up with the current threshold
 exp = basic_deployment(model_path, trained_model, input_type = 'audio', record_power=False)
@@ -28,8 +46,7 @@ print()
 print(f"threshold set to {thr_out}")
 
 # Run experiment:
-save_path = f"{repo_path}xylohdk_test_results/PR_curve/"
-MissRate, FPR = exp.xylo_test(test_path = test_path,save_tag=tag, wav_path=wav_path, save_path = save_path)
-print("miss rate and FPR", MissRate, FPR)
+exp.xylo_test(test_path = audio_array_data,save_tag=tag, wav_path=wav_file_folder, save_path = save_path)
+
 
 

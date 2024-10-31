@@ -1,8 +1,8 @@
  #! /bin/sh
 
-for ((thr=300; thr<=700; thr+= 10)); do
-   python PR_curve.py $thr
-   echo "done for threshold = $thr"
+for ((i=0; i<=1; i+= 1)); do
+   python PR_curve.py $i
+   echo "done for option = $i"
 done 
 
 
