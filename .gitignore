@@ -150,7 +150,6 @@ etc/*
 config/others/*
 config/AFESim_reference/*
 *.npy
-notebooks/*
 
 *.zip
 *.wav
