@@ -173,18 +173,23 @@ class basic_deployment(XyloLive):
 if __name__ == '__main__':
 
     # MODEL PATHS
-    # Model trained with divisive normalization:
     # repo_path = "/Users/karla/Repositories/rare-sound-detection"
-    # model_path = os.path.join(repo_path, "experiments/cf3b1784cc194f9f8a06df10bc9ddab1/")
+    # repo_path = "/home/karlaburelo/Repositories/rare-sound-detection/"
+
     # Model retrain with divisive normalization but eliminating the transients at the begining of the sample
-    repo_path = "/Users/karla/Repositories/rare-sound-detection"
-    model_path = os.path.join(repo_path, "experiments/8f654c3751c549fc81d900840ed11829/")
-    trained_model = f"{model_path}checkpoints/th=1.00.ckpt"
-    save_results_path = f"{repo_path}/xylohdk_test_results/8f654c3751c549fc81d900840ed11829/"
+    # model_path = repo_path + "experiments/trained_checkpoints/afesim3_external/mlruns/952876130222250560/8f654c3751c549fc81d900840ed11829/"
+    # model_path = repo_path + "experiments/trained_checkpoints/8f654c3751c549fc81d900840ed11829/"
+
+    # trained_model = f"{model_path}checkpoints/th=1.00.ckpt"
+    # trained_model = "checkpoints/epoch=468-acc_macro=0.9656-th=1.00.ckpt"
+
+    save_results_path = f"{repo_path}/experiments/validated_results/xyloHdk/8f654c3751c549fc81d900840ed11829/"
 
     # AUDIO PATHS
     partition = 'val'
-    data_folder = os.path.join(repo_path, "array_data/")
+    # data_repo_path = "/opt/hdds/karla6/mivia-audio-events/"
+    # data_folder = os.path.join(data_repo_path, "array_data/")
+    # data_folder = os.path.join(repo_path, "array_data/")
     partition_folder = os.path.join(data_folder, f"{partition}_data")
     audio_data_folder = os.path.join(partition_folder, "28616bf33829798b84af3d20f3a8d2837e30c6ea/")
     wav_file_folder = os.path.join(audio_data_folder, "wav_files/")
