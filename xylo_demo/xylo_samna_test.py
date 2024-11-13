@@ -114,6 +114,7 @@ elif test_type == 'xyloSim':
     results_name_file = f"xylosim_{partition}_chquantize_th_out_{thr_out[0]}_{thr_out[1]}_{thr_out[2]}"
 
 results = {}
+recording_info = {}
 predictions, spike_number, latencies = [],[],[]
 
 # Run AFEsim samples
