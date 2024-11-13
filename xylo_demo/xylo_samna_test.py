@@ -2,7 +2,8 @@ import numpy as np
 import sys
 import os
 import samna
-repo_path = "/home/karlaburelo/Repositories/rare-sound-detection/"
+# repo_path = "/home/karlaburelo/Repositories/rare-sound-detection/"
+# repo_path = "/Users/karla/Repositories/rare-sound-detection/"
 sys.path.append(repo_path)
 from rockpool.devices.xylo.syns65302 import XyloSim, XyloSamna, config_from_specification, mapper
 from rockpool.transform import quantize_methods as q
@@ -15,7 +16,7 @@ from xylosim_utils import load_ckpt_into_backbone, load_data_from_checkpoint
 # xyloSim: simulation of xylohdk 
 test_type = 'xyloSamna'
 record_power = False
-record_states = False
+record_states = True
 
 # ------------------------------------------- Checkpoint paths ------------------------------------------- #
 # model_path = repo_path + "experiments/trained_checkpoints/afesim3_external/mlruns/120795146835229447/bfcbbf287e4b4a6c8a9c909b8da17639/"
@@ -26,8 +27,10 @@ record_states = False
 #trained_model = "checkpoints/epoch=311-acc_macro=0.9690-th=0.80.ckpt"
 
 # Model also trained with divisive normalization but removing the transient (by Dylan):
-model_path = repo_path + "experiments/trained_checkpoints/afesim3_external/mlruns/952876130222250560/8f654c3751c549fc81d900840ed11829/"
-trained_model = "checkpoints/epoch=468-acc_macro=0.9656-th=1.00.ckpt"
+# model_path = repo_path + "experiments/trained_checkpoints/afesim3_external/mlruns/952876130222250560/8f654c3751c549fc81d900840ed11829/"
+# trained_model = "checkpoints/epoch=468-acc_macro=0.9656-th=1.00.ckpt"
+# model_path = repo_path + "experiments/trained_results/8f654c3751c549fc81d900840ed11829/"
+# trained_model = "checkpoints/th=1.00.ckpt"
 partition = 'val'
 
 # ------------------------------------------- Save result paths ------------------------------------------- #
@@ -100,7 +103,7 @@ if test_type == 'xyloSamna':
     xylo_node = find_xylo()
     print(xylo_node)
     # Pass xyloconfig to samna object
-    Xmod = XyloSamna(device=xylo_node, config=xylo_conf, dt=dt, record=record_states)
+    Xmod = XyloSamna(device=xylo_node, config=xylo_conf)
     # Set results name to xylosamna
     results_name_file = f"xylosamna_{partition}_chquantize_th_out_{thr_out[0]}_{thr_out[1]}_{thr_out[2]}"
 
@@ -119,7 +122,7 @@ for i in range(N_samples):
     sample, label  = samples[i,:,:],labels[i]
     if test_type == 'xyloSamna':
         # Xmod = Xmod.reset_state()
-        out, _, rec = Xmod.evolve(sample.astype(int), record_power = record_power)
+        out, _, rec = Xmod.evolve(sample.astype(int),record = record_states, record_power = record_power)
     elif test_type == 'xyloSim':
         modSim.reset_state()
         out, _, rec = modSim(sample.astype(int), record = record_states)
@@ -181,8 +184,13 @@ for i in range(N_samples):
         results['analog_power'].append(list(rec['analog_power']))
         results['digital_power'].append(list(rec['digital_power']))
 
-    # save results
+    # Save results
     np.save(os.path.join(f"{results_save_path}", f"{results_name_file}"), results)
+
+    # Save recording dictionary
+    if record_states:
+        recording_info[f"sample{i}"] = rec
+        np.save(os.path.join(f"{results_save_path}", f"rec_{results_name_file}"), recording_info)
 
 print(results['predictions'])
 print(np.where(results['predictions'] ==1)[0].size)
