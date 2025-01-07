@@ -6,7 +6,7 @@ import numpy as np
 import os
 
 # repo_path = "/home/karlaburelo/Repositories/rare-sound-detection/"
-repo_path = "/Users/karla/Repositories/rare-sound-detection/"
+# repo_path = "/Users/karla/Repositories/rare-sound-detection/"
 
 # ------------------------------------------- Test parameters ------------------------------------------- #
 # Select if you are testing:
@@ -30,8 +30,9 @@ add_silence = False
 num_bits_Q = 16
 input_signal_duration = 5
 
-# ------------------------------------------- Save result paths ------------------------------------------- #
-save_afe_results_path = repo_path+"AFE_samna/AFE_recordings/filterbank_test/"
+# ------------------------------------------- Input and output result paths ------------------------------------------- #
+afe_general_path = repo_path+"AFE_samna/"
+afe_filterbank_test_path = os.path.join(afe_general_path+"AFE_recordings/filterbank_test/")
 
 center_freqs=[105,136,201,279,390,542,762,
                 1070,1503,2110,2963,4161,5843,
@@ -51,16 +52,16 @@ period = input_signal_duration
 # 30 --> stable (shift)
 # 23 --> seem stable but needs verification (shift)
 
-main_frequency = 390
-sdm = 15
-tag = "dn_values_changed_iafth_disable"
+main_frequency = 201
+sdm = 24
+tag = "verify_test_runs_ok"
 # ------------------------------------------- Input data generation ------------------------------------------- #
 if input_signal_type == "chirp":
     wav_filename = f"afe_chirp_{fmin}_{fmax}.wav"
-    test_folder_in = f"AFE_recordings/28616bf33829798b84af3d20f3a8d2837e30c6ea/chirp_test/input/{wav_filename}"
-    test_folder_out = f"AFE_recordings/28616bf33829798b84af3d20f3a8d2837e30c6ea/chirp_test/output/{test_type}/"
-    # results_filename = test_type + "_" + input_signal_type + "_" + fmin + "_" + fmax
-    results_filename = f"{test_type}_{input_signal_type}_fmin{fmin}_fmax{fmax}"
+    test_folder_in = os.path.join(afe_filterbank_test_path,f"chirp_test/input/")
+    test_folder_out = os.path.join(afe_filterbank_test_path,f"chirp_test/output/{test_type}")
+    results_filename = f"{test_type}_{input_signal_type}_fmin{fmin}_fmax{fmax}_{tag}"
+    input_data_path = os.path.join(test_folder_in,wav_filename)
     # generate the chirp signal
     chirpgen = ChirpGen(
         num_bits_Q=num_bits_Q,
@@ -69,23 +70,23 @@ if input_signal_type == "chirp":
         period=period,
         fs=fs
     )
-    chirpgen(filename=test_folder_in, duration=input_signal_duration)
+    chirpgen(filename=input_data_path, duration=input_signal_duration)
+    _, input_sin_signal = wavfile.read(input_data_path)
     
 elif input_signal_type == "single_frequency":
     wav_filename = f"freq_{main_frequency}.wav"
-    test_folder_in = "single_freq_test/input/"
-    test_folder_out = f"single_freq_test/output/{test_type}/"
-    # results_filename = test_type +"_"+input_signal_type+"_freq_"+main_frequency
-
-    filename_q = save_afe_results_path+test_folder_in+wav_filename
+    test_folder_in = os.path.join(afe_filterbank_test_path,f"single_freq_test/input/")
+    test_folder_out = os.path.join(afe_filterbank_test_path,f"single_freq_test/output/{test_type}")
+    results_filename = f"{test_type}_{input_signal_type}_freq_{main_frequency}_sdm{sdm}_{tag}"
+    input_data_path = os.path.join(test_folder_in,wav_filename)
     input_sin_signal, _ = generate_single_freq_signal(duration=input_signal_duration,
                                                     fs=fs,
                                                     period=period,
                                                     main_freq=main_frequency,
                                                     num_bits_Q=num_bits_Q)
-    if not os.path.exists(filename_q):
+    if not os.path.exists(input_data_path):
         wavfile.write(
-                filename=filename_q,
+                filename=input_data_path,
                 rate=int(fs),
                 data=input_sin_signal,
             )
@@ -97,8 +98,7 @@ else:
 if test_type ==  "AFESamna":
     # Load input data
     # ------------------------ #  
-    sample_rate, data = wavfile.read(f"{save_afe_results_path}{test_folder_in}{wav_filename}")
-    # sample_rate, data = wavfile.read(repo_path+"/AFE_samna/"+wav_filename)
+    sample_rate, data = wavfile.read(input_data_path)
     record_duration = int(data.shape[0]/sample_rate)
 
     # Add silence period
@@ -117,9 +117,6 @@ if test_type ==  "AFESamna":
 
     # Test AFESamna
     # ------------------------ #
-    # for i in range(10):
-    test_folder_out =  f"single_freq_test/output_spk_ratio/"
-    results_filename = f"{test_type}_{input_signal_type}_freq_{main_frequency}_board2_sdm{sdm}_{tag}"
     auto_spikes = return_afe_output(data=data,
                                     device=board,
                                     dt_s=dt,
@@ -129,9 +126,9 @@ if test_type ==  "AFESamna":
                                     duration=record_duration)
     
     auto_spikes = np.asarray(auto_spikes)
-    np.save(save_afe_results_path+test_folder_out+results_filename, auto_spikes)
-    print(f"{input_signal_type} test done for AFESamna {tag}")
-    # print("Test done for AFESamna freq", main_frequency)
+    output_data_path = os.path.join(test_folder_out,results_filename)
+    np.save(output_data_path, auto_spikes)
+    print(f"{input_signal_type} test done for AFESamna {main_frequency}Hz, {tag}")
 
 elif test_type == "AFESim":
     from rockpool.devices.xylo.syns65302 import AFESimExternal
@@ -154,8 +151,9 @@ elif test_type == "AFESim":
     # Evolve AFEsim
     # ------------------------ #
     afesim_spikes,_,_ = afesim3((input_sin_signal, fs))
-    np.save(save_afe_results_path+test_folder_out+results_filename, afesim_spikes)
-    print(f"{input_signal_type} test done for AFESim")
+    output_data_path = os.path.join(test_folder_out,results_filename)
+    np.save(output_data_path, afesim_spikes)
+    print(f"{input_signal_type} test done for AFESim {main_frequency}Hz, {tag}")
 
 else:
     raise ValueError("Unrecognized test type, only supporting AFESamna or AFESim")
