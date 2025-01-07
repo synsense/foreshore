@@ -2,6 +2,18 @@ import numpy as np
 import lecroyreader as lcr
 
 def read_scope_data(scope_data_path, save_data_path, frequencies, sdm_values):
+    """
+    Load data in a .trc file containing PDM data recorded using an oscilloscope.
+    Using the metadata, we center the data to zero.
+    The code finds the rising or falling edges of the PDM clock data (crossing edges). 
+    These crossing edges are saved for future processing.
+
+    Args:
+        scope_data_path (string): path to the folder where .trc files are located
+        save_data_path (string): path to save crossing edges
+        frequencies (list): list of frequencies used to record PDM data
+        sdm_values (list): list of sdm values used to record PDM data
+    """
     for freq in frequencies:
         for sdm in sdm_values:
             filename_root = f"_{freq}Hz_sdm{sdm}.trc"
@@ -47,8 +59,9 @@ def read_scope_data(scope_data_path, save_data_path, frequencies, sdm_values):
 
 
 if __name__ == "__main__":
-    repo_path = "/Users/karla/Repositories/rare-sound-detection/"
-    date_of_recording = "Nov26"
+    # repo_path = "/home/karlaburelo/Repositories/rare-sound-detection/"
+    # repo_path = "/Users/karla/Repositories/rare-sound-detection/"
+    date_of_recording = "Nov26/"
     scope_data_path= repo_path+ f"Scope_experiments/scope_data/{date_of_recording}"
     cross_edges_path = scope_data_path + "cross_edges/"
     

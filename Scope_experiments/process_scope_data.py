@@ -3,6 +3,19 @@ import lecroyreader as lcr
 from rockpool.devices.xylo.syns65302.afe.pdm.poly_phase_fir import PolyPhaseFIR
 
 def process_scope_data(scope_data_path, save_data_path, frequencies, sdm_values):
+    """
+    Load data in a .trc file containing PDM data recorded using an oscilloscope.
+    Load the file containing the rising or falling edges of the PDM clock data (crossing edges)
+    Process these crossing to have a single point per rising or falling PDm clock edge.
+    Using the finall crossing edges, get the corresponding data point in PDM data and saved file (1bit PDm data).
+    Pass the 1bit PDM data to the PolyPhaseFIR filtrer from Rockpool to get the 14bit PDM data and save this file
+
+    Args:
+        scope_data_path (string): path to the folder where .trc files are located
+        save_data_path (string): path to save crossing edges
+        frequencies (list): list of frequencies used to record PDM data
+        sdm_values (list): list of sdm values used to record PDM data
+    """
     for freq in frequencies:
         for sdm in sdm_values:
             filename_root = f"_{freq}Hz_sdm{sdm}.trc"
@@ -73,7 +86,8 @@ def process_scope_data(scope_data_path, save_data_path, frequencies, sdm_values)
 
 
 if __name__ == "__main__":
-    repo_path = "/Users/karla/Repositories/rare-sound-detection/"
+    # repo_path = "/home/karlaburelo/Repositories/rare-sound-detection/"
+    # repo_path = "/Users/karla/Repositories/rare-sound-detection/"
     date_of_recording = "Nov26"
     scope_data_path= repo_path+ f"Scope_experiments/scope_data/{date_of_recording}/"
     save_data_path = repo_path+ f"Scope_experiments/processed_data/{date_of_recording}/"
