@@ -31,6 +31,12 @@ record_states = True
 # trained_model = "checkpoints/epoch=468-acc_macro=0.9656-th=1.00.ckpt"
 # model_path = repo_path + "experiments/trained_results/8f654c3751c549fc81d900840ed11829/"
 # trained_model = "checkpoints/th=1.00.ckpt"
+
+# Model trained with divisive norm, removing transient, and introducing the shifting in simulation to work with sdm=24 in live-demo 
+# model_path = repo_path + "experiments/trained_checkpoints/afesim3_pdm/mlruns/933646483034628990/2396c884dc7f4077bf7c94e7e9c2ec79/"
+# trained_model = "checkpoints/epoch=249-acc_macro=0.9204-th=0.90.ckpt"
+# model_path = repo_path + "experiments/trained_results/2396c884dc7f4077bf7c94e7e9c2ec79/"
+# trained_model = "checkpoints/th=0.90.ckpt"
 partition = 'val'
 
 # ------------------------------------------- Save result paths ------------------------------------------- #
