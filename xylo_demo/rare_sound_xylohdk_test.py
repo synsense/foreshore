@@ -7,7 +7,7 @@ class basic_deployment(XyloLive):
     def __init__(self, path_to_ckpt, trained_ckpt, input_type, record_power):
         super().__init__(path_to_ckpt, trained_ckpt, input_type, record_power)
 
-    def xylo_test(self, test_path ,save_tag, wav_path = None, wav_name= None, save_path = None):
+    def xylo_test(self, monitor_object, test_path ,save_tag, wav_path = None, wav_name= None, save_path = None):
         """_summary_
 
         Args:
@@ -47,8 +47,10 @@ class basic_deployment(XyloLive):
                 test_file = os.path.join(wav_path,sample_name)
 
             duration, wave_obj = self.get_wave_object(test_file)
+            N = int((duration)/self.afe_dt)
+            sim_input_data = np.zeros((N,16))
             play_obj = wave_obj.play()
-            self.out, rec = self.run_model(duration)
+            self.out, _, rec = monitor_object.evolve(input_data = sim_input_data,record=False, record_power=False)
             play_obj.wait_done()
             
             # Insert the prediction of your model here
@@ -216,6 +218,6 @@ if __name__ == '__main__':
     save_results_path = f"{repo_path}/experiments/validated_results/xyloHdk/8f654c3751c549fc81d900840ed11829/"
 
     exp = basic_deployment(model_path, trained_model, input_type = 'audio', record_power = False)
-    exp.xylo_setup()
+    xylo_monitor_obj = exp.xylo_setup()
     tag = "check_xylo_monitor"
-    exp.xylo_test(test_path = audio_array_data,save_tag=tag, wav_path=wav_file_folder, save_path = save_results_path)
+    exp.xylo_test(monitor_object = xylo_monitor_obj, test_path = audio_array_data,save_tag=tag, wav_path=wav_file_folder, save_path = save_results_path)
