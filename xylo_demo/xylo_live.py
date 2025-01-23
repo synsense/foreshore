@@ -7,7 +7,7 @@ from scipy.io import wavfile
 import simpleaudio as sa
 import sys
 
-sys.path.append("/home/karlaburelo/Repositories/rare-sound-detection/")
+# sys.path.append("/home/karlaburelo/Repositories/rare-sound-detection/")
 # sys.path.append("/Users/karla/Repositories/rare-sound-detection")
 from xylosim_utils import load_ckpt_into_backbone
 import rockpool.devices.xylo.syns65302 as x
@@ -54,7 +54,8 @@ class XyloLive:
         self.xylo_node = find_xylo()
         self.xylo_conf.operation_mode = samna.xyloAudio3.OperationMode.RealTime
         self.xylo_monitor = XyloMonitor(device=self.xylo_node, config=self.xylo_conf, dt = self.dt, output_mode='Spike', dn_active = True, digital_microphone=True)
-        self.xylo_monitor.apply_configuration(self.xylo_conf)
+
+        return self.xylo_monitor
       
     def xylo_setup(self, thr_out = None, config = None, dt = None):
         if config is None:
@@ -62,17 +63,8 @@ class XyloLive:
         else:
             self.xylo_conf = config
             self.dt = dt
-            # print(self.xylo_conf.readout.weights)
-        self.get_xylo_monitor()
 
-    def run_model(self, duration):
-        # N = int((duration)/self.afe_dt)
-        N = int((duration)/self.afe_dt)
-        # self.xylo_monitor.reset_state()
-        sim_input_data = np.zeros((N,16))
-        out, _, rec = self.xylo_monitor.evolve(input_data = sim_input_data,record=False, record_power=self.record_power,)
-        
-        return out, rec  
+        return self.get_xylo_monitor()
 
     def get_wave_object(self, test_file): 
         if self.input_type == 'audio':
@@ -103,7 +95,12 @@ class XyloLive:
 
 if __name__ == "__main__":
 
-    import time
+    # argument parser to read paths for sound , save paths and model path
+    # Play and record data form XyloMonitor
+    # Call XyloLive
+    # Play a sound
+    # Record from SNN core using XyloMonitor
+
     system = "ubuntu" #ubuntu or mac or demo
     partition = 'val'
 
@@ -138,12 +135,12 @@ if __name__ == "__main__":
         # trained_model = "checkpoints/epoch=311-acc_macro=0.9690-th=0.80.ckpt"
 
         # Model retrain with divisive normalization but eliminating the transients at the begining of the sample
-        # model_path = repo_path + "experiments/trained_checkpoints/afesim3_external/mlruns/952876130222250560/8f654c3751c549fc81d900840ed11829/"
-        # trained_model = "checkpoints/epoch=468-acc_macro=0.9656-th=1.00.ckpt"
+        model_path = repo_path + "experiments/trained_checkpoints/afesim3_external/mlruns/952876130222250560/8f654c3751c549fc81d900840ed11829/"
+        trained_model = "checkpoints/epoch=468-acc_macro=0.9656-th=1.00.ckpt"
 
         # Model retrain with divisive normalization, eliminating the transients at the begining of the sample but using AFESimPDM instead of AFESimExternal
-        model_path = repo_path + "experiments/trained_checkpoints/afesim3_pdm/mlruns/933646483034628990/2396c884dc7f4077bf7c94e7e9c2ec79/"
-        trained_model = "checkpoints/epoch=249-acc_macro=0.9204-th=0.90.ckpt"
+        # model_path = repo_path + "experiments/trained_checkpoints/afesim3_pdm/mlruns/933646483034628990/2396c884dc7f4077bf7c94e7e9c2ec79/"
+        # trained_model = "checkpoints/epoch=249-acc_macro=0.9204-th=0.90.ckpt"
 
         # AUDIO PATHS
         data_folder = "/opt/hdds/karla6/mivia-audio-events/array_data/"
@@ -153,23 +150,23 @@ if __name__ == "__main__":
 
     # Create XyloLive object and set it up
     exp = XyloLive(path_to_ckpt = model_path, trained_ckpt= "checkpoints/th=0.8.ckpt")
-    exp.xylo_setup()
+    xylo_monitor_obj = exp.xylo_setup()
 
     good_gun_samples = [1277,543,1602,1258,11]
     good_scream_samples = [627,1760,616,1021,1233]
     good_glass_samples = [208,45,1623,250,456]
     other_samples = [10,20,30]
-    all_audio_samples = np.array(other_samples + good_scream_samples + good_gun_samples + good_glass_samples)
+    all_audio_samples = np.array(good_scream_samples + good_gun_samples + good_glass_samples)
 
     # Open the wav files folder and start playing the audio files
     for i in all_audio_samples:
         test_file = os.path.join(wav_files,f"sample_{i}.wav")
-
         duration, wave_obj = exp.get_wave_object(test_file)
-        play_obj = wave_obj.play()
-        output,_ = exp.run_model(duration)
+        N = int((duration)/XyloLive.afe_dt)
+        sim_input_data = np.zeros((N,16))
+        play_obj = wave_obj.play()        
+        output, _, rec = xylo_monitor_obj.evolve(input_data = sim_input_data,record=False, record_power=False)
         play_obj.wait_done()
         model_output = np.asarray(output)
         spike_sum_per_neuron = np.sum(model_output, axis=0)
         print(f"Sample:{i}, output:{spike_sum_per_neuron} ")
-        time.sleep(3)   
