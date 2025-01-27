@@ -191,11 +191,11 @@ if __name__ == '__main__':
 
         # AUDIO PATHS
         data_folder = os.path.join(repo_path, "array_data/")
-        partition_folder = os.path.join(data_folder, f"{partition}_data")
-        audio_data_folder = os.path.join(partition_folder, "28616bf33829798b84af3d20f3a8d2837e30c6ea/")
-        wav_file_folder = os.path.join(audio_data_folder, "wav_files/")
-        audio_array_data = os.path.join(audio_data_folder, "array_data.npy")
 
+        #SAVE PATHS
+        save_results_path = f"{repo_path}/experiments/validated_results/xyloHdk/8f654c3751c549fc81d900840ed11829/"
+
+        
     elif system == "ubuntu":
         repo_path = "/home/karlaburelo/Repositories/rare-sound-detection/"
         
@@ -210,14 +210,37 @@ if __name__ == '__main__':
         # AUDIO PATHS
         data_repo_path = "/opt/hdds/karla6/mivia-audio-events/"
         data_folder = os.path.join(data_repo_path, "array_data/")
-        partition_folder = os.path.join(data_folder, f"{partition}_data")
-        audio_data_folder = os.path.join(partition_folder, "28616bf33829798b84af3d20f3a8d2837e30c6ea/")
-        wav_file_folder = os.path.join(audio_data_folder, "wav_files/")
-        audio_array_data = os.path.join(audio_data_folder, "array_data.npy")
 
-    save_results_path = f"{repo_path}/experiments/validated_results/xyloHdk/8f654c3751c549fc81d900840ed11829/"
+        #SAVE PATHS
+        save_results_path = f"{repo_path}/experiments/validated_results/xyloHdk/8f654c3751c549fc81d900840ed11829/"
+
+
+    elif system == "demolap":
+        repo_path = "/home/git/karlita-experiments/rare-sound-detection/"
+        
+        # Model trained with divisive normalizaiton but not removing transients:
+        # model_path = os.path.join(repo_path,"experiments/cf3b1784cc194f9f8a06df10bc9ddab1/")
+        # trained_model = "checkpoints/epoch=311-acc_macro=0.9690-th=0.80.ckpt"
+
+        # Model retrain with divisive normalization but eliminating the transients at the begining of the sample
+        model_path = repo_path + "experiments/8f654c3751c549fc81d900840ed11829/"
+        trained_model = "checkpoints/th=1.00.ckpt"
+
+        # AUDIO PATHS
+        data_repo_path = "/opt/hdds/karla6/mivia-audio-events/"
+        data_folder = os.path.join(repo_path, "array_data/")
+
+        #SAVE PATHS
+        save_results_path = f"{repo_path}/xylohdk_test_results/8f654c3751c549fc81d900840ed11829/"
+
+
+    partition_folder = os.path.join(data_folder, f"{partition}_data")
+    audio_data_folder = os.path.join(partition_folder, "28616bf33829798b84af3d20f3a8d2837e30c6ea/")
+    wav_file_folder = os.path.join(audio_data_folder, "wav_files/")
+    audio_array_data = os.path.join(audio_data_folder, "array_data.npy")
+
 
     exp = basic_deployment(model_path, trained_model, input_type = 'audio', record_power = False)
     xylo_monitor_obj = exp.xylo_setup()
-    tag = "check_xylo_monitor"
+    tag = "no_saturation"
     exp.xylo_test(monitor_object = xylo_monitor_obj, test_path = audio_array_data,save_tag=tag, wav_path=wav_file_folder, save_path = save_results_path)
