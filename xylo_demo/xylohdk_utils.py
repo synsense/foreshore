@@ -14,11 +14,17 @@ def find_xylo():
 def update_firmware(firmware_path):  
     d = get_programmable_devices()[0]
     print(d)
+    program_fx3_flash(d,firmware_path)  # you don't need to unplug the board
+    print_firmware_info_from_device(d)
+
+def update_fpga_firmware(firmware_path):  
+    d = get_programmable_devices()[0]
+    print(d)
     program_fpga_flash(d,firmware_path)  # you don't need to unplug the board
     print_firmware_info_from_device(d)
 
-
-
 if __name__ == "__main__":
-    firmware_path = "/home/karlaburelo/Documents/Xylo_firmware/XyloA3TestBoard_2_2_1_4_0.bin"
+    firmware_path = "/home/karlaburelo/Documents/Xylo_firmware/motherBoardV2_0_14_0.img"
+    fpga_firmware_path = "/home/karlaburelo/Documents/Xylo_firmware/XyloA3TestBoard_2_3_1_6_0.bin"
     update_firmware(firmware_path = firmware_path)
+    update_fpga_firmware(firmware_path = fpga_firmware_path)
