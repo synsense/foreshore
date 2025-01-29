@@ -40,6 +40,7 @@ def return_afe_output(test_file, divisive_norm):
     afe = AFESamna(device=board, config=None, dt = dt_s, divisive_norm=divisive_norm)
     play_obj = wave_obj.play()
     audio_events, _, dict_ = afe.evolve(np.zeros([0, 300, 0]), record=True)
+    play_obj.wait_done()
 
     return audio_events
 
