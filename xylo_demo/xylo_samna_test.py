@@ -16,7 +16,7 @@ from xylosim_utils import load_ckpt_into_backbone, load_data_from_checkpoint
 # xyloSim: simulation of xylohdk 
 test_type = 'xyloSamna'
 record_power = False
-record_states = True
+record_states = False
 
 # ------------------------------------------- Checkpoint paths ------------------------------------------- #
 # model_path = repo_path + "experiments/trained_checkpoints/afesim3_external/mlruns/120795146835229447/bfcbbf287e4b4a6c8a9c909b8da17639/"
@@ -128,7 +128,7 @@ N_samples = np.shape(samples)[0]
 for i in range(N_samples):
     sample, label  = samples[i,:,:],labels[i]
     if test_type == 'xyloSamna':
-        # Xmod = Xmod.reset_state()
+        Xmod = Xmod.reset_state()
         out, _, rec = Xmod.evolve(sample.astype(int),record = record_states, record_power = record_power)
     elif test_type == 'xyloSim':
         modSim.reset_state()
