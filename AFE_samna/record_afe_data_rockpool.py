@@ -50,6 +50,8 @@ if __name__ == "__main__":
     # MODEL PATHS
     system = "ubuntu" #ubuntu or mac or demo
     partition = 'val'
+    dt_s = 0.01 
+    divisive_norm = True
 
     if system == "mac":
         repo_path = "/Users/karla/Repositories/rare-sound-detection"
@@ -78,13 +80,22 @@ if __name__ == "__main__":
     
     # Read treshold from terminal arguments
     # i = int(sys.argv[1])
-    i = 1602
-    print(" ")
-    print(f"Start recording sample {i}")
-    test_file = f"{wav_file_folder}sample_{i}.wav"
-    name_afe_file = f"afe_sample_{i}"
-    auto_spikes = return_afe_output(test_file = test_file, divisive_norm = True)
-    auto_spikes = np.asarray(auto_spikes)
-    np.save(save_name_folder+name_afe_file, auto_spikes)
-    print(f"AFE sample {i} saved")
+
+    all_audio_samples = [16]*10
+    # afe = AFESamna(device=board, config=None, dt = dt_s, divisive_norm=divisive_norm)
+
+    for i, audio_samp in enumerate(all_audio_samples):
+        test_file = os.path.join(wav_file_folder,f"sample_{audio_samp}.wav")
+        name_afe_file = f"afe_sample_{audio_samp}_50db_vol5_trial{i}"
+        duration, wave_obj = get_wave_object(test_file)
+        N = int((duration)/dt_s)
+        print(f"Start recording sample {audio_samp} trial {i}")
+        afe = AFESamna(device=board, config=None, dt = dt_s, divisive_norm=divisive_norm)
+        play_obj = wave_obj.play()
+        audio_events, _, dict_ = afe.evolve(np.zeros([0, N, 0]), record=True)
+        play_obj.wait_done()
+        audio_events = np.asarray(audio_events)
+        np.save(save_name_folder+name_afe_file, audio_events)
+        del afe
+    
     
