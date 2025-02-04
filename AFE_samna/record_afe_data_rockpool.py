@@ -82,11 +82,9 @@ if __name__ == "__main__":
     # i = int(sys.argv[1])
 
     all_audio_samples = [16]*10
-    # afe = AFESamna(device=board, config=None, dt = dt_s, divisive_norm=divisive_norm)
-
     for i, audio_samp in enumerate(all_audio_samples):
         test_file = os.path.join(wav_file_folder,f"sample_{audio_samp}.wav")
-        name_afe_file = f"afe_sample_{audio_samp}_50db_vol5_trial{i}"
+        name_afe_file = f"afe_sample_{audio_samp}_trial{i}"
         duration, wave_obj = get_wave_object(test_file)
         N = int((duration)/dt_s)
         print(f"Start recording sample {audio_samp} trial {i}")
