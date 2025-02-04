@@ -1,8 +1,10 @@
 import simpleaudio as sa
 import numpy as np
+from scipy.io import wavfile
+from rockpool.devices.xylo.syns65302 import AFESamna
 
 # -----------  Generate single frequency audio and data ----------- #  
-def generate_single_freq_signal(duration, fs, period, main_freq,num_bits_Q,relative_amplitude=1):
+def generate_single_freq_signal(duration, fs, period, main_freq,num_bits_Q,relative_amplitude=1, save_wav_path = None):
 
     t_vec = np.arange(0, duration, step=1/fs)
     t_vec_periodic = np.mod(t_vec, period)
@@ -18,6 +20,13 @@ def generate_single_freq_signal(duration, fs, period, main_freq,num_bits_Q,relat
         sin_signal_q = (sin_signal * 2**(num_bits_Q - 1)).astype(np.int16)
     else:
         raise ValueError("only 1 or 2 bytes per sample are supported!")
+    
+    if save_wav_path:
+        wavfile.write(
+                    filename=save_wav_path,
+                    rate=int(fs),
+                    data=sin_signal_q,
+                )
 
     return sin_signal_q, t_vec
 
@@ -50,19 +59,25 @@ def get_wave_object(data,bytes_per_sample,sample_rate):
 
 # ------------- Run AFESamna -------------- #
 def return_afe_output(data,device,dt_s,bytes_per_sample,sample_rate, divisive_norm,duration):
-    from rockpool.devices.xylo.syns65302 import AFESamna
     wave_obj = get_wave_object(data,bytes_per_sample,sample_rate)
     num_time_steps = int(duration/dt_s)
-    
-    afe = AFESamna(device=device, config=None, dt = dt_s, divisive_norm=divisive_norm)
+    afe = AFESamna(device=device, config=None, dt = dt_s, divisive_norm=divisive_norm)    
+    play_obj = wave_obj.play()
+    audio_events, _, dict_ = afe.evolve(np.zeros([0, num_time_steps, 0]), record=True)
+    play_obj.wait_done()
+    del afe
 
-    from rockpool.devices.xylo.syns65302 import xa3_devkit_utils as hdkutils   
+    return audio_events
+
+def read_write_buffers(device, filename, num_registers = 371):
+    # filename = "register_using_mic_sdm15_dnvalues_changed_iafth_disable.csv"
+    from rockpool.devices.xylo.syns65302 import xa3_devkit_utils as hdkutils
+    import csv
+
     read_buffer = hdkutils.new_xylo_read_buffer(device)
     write_buffer = hdkutils.new_xylo_write_buffer(device)
-    import csv
-    num_registers = 371
     fieldnames = ['register_number', 'register_value']
-    with open('register_using_mic_sdm15_dnvalues_changed_iafth_disable.csv', 'w', newline='') as csvfile:
+    with open(filename, 'w', newline='') as csvfile:
         writer = csv.DictWriter(csvfile, fieldnames=fieldnames)
         writer.writeheader()
         for i in range(num_registers):
@@ -70,8 +85,3 @@ def return_afe_output(data,device,dt_s,bytes_per_sample,sample_rate, divisive_no
                 reg_value = hdkutils.read_register(read_buffer =read_buffer,
                         write_buffer = write_buffer, address = i)
                 writer.writerow({'register_number': i , 'register_value': reg_value[0]})
-    
-    play_obj = wave_obj.play()
-    audio_events, _, dict_ = afe.evolve(np.zeros([0, num_time_steps, 0]), record=True)
-
-    return audio_events
