@@ -6,37 +6,35 @@ from scipy.io import wavfile
 import numpy as np
 import simpleaudio as sa
 
-board = samna.device.open_device("XyloAudio3TestBoard")
 # ------------------------------------------------------------------ #
 def get_wave_object(test_file): 
-        sample_rate, data = wavfile.read(test_file)
-        duration = int(len(data)/sample_rate) # in seconds
-        n = data.ndim
-        if data.dtype == np.int8:
-            bytes_per_sample = 1
-        elif data.dtype == np.int16:
-            bytes_per_sample = 2
-        elif data.dtype == np.int32:
-            bytes_per_sample = 4     
-        elif data.dtype == np.float32:
-            bytes_per_sample = 4   
-        else:
-            raise ValueError("recorded audio should have 1 or 2 bytes per sample!")
+    sample_rate, data = wavfile.read(test_file)
+    duration = int(len(data)/sample_rate) # in seconds
+    n = data.ndim
+    if data.dtype == np.int8:
+        bytes_per_sample = 1
+    elif data.dtype == np.int16:
+        bytes_per_sample = 2
+    elif data.dtype == np.int32:
+        bytes_per_sample = 4     
+    elif data.dtype == np.float32:
+        bytes_per_sample = 4   
+    else:
+        raise ValueError("recorded audio should have 1 or 2 bytes per sample!")
 
-        wave_obj = sa.WaveObject(
-            audio_data= data,
-            num_channels=data.ndim,
-            bytes_per_sample=bytes_per_sample,
-            sample_rate=sample_rate
-        )  
+    wave_obj = sa.WaveObject(
+        audio_data= data,
+        num_channels=data.ndim,
+        bytes_per_sample=bytes_per_sample,
+        sample_rate=sample_rate
+    )  
 
-        return duration,wave_obj   
-
+    return duration,wave_obj   
 
 # ------------------------------------------------------------------ #
 if __name__ == "__main__":
+    board = samna.device.open_device("XyloAudio3TestBoard")
     import json
-
     # SYSTEM PATHS
     system = "ubuntu" #ubuntu or mac or demo
     partition = 'val'
