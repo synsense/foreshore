@@ -1,11 +1,11 @@
-import numpy as np
-import warnings
-warnings.filterwarnings('ignore')
 import samna
-import os 
+import os
 from scipy.io import wavfile
+import numpy as np
 import simpleaudio as sa
+import warnings
 import sys
+warnings.filterwarnings('ignore')
 
 # sys.path.append("/home/karlaburelo/Repositories/rare-sound-detection/")
 # sys.path.append("/Users/karla/Repositories/rare-sound-detection")
@@ -170,3 +170,4 @@ if __name__ == "__main__":
         model_output = np.asarray(output)
         spike_sum_per_neuron = np.sum(model_output, axis=0)
         print(f"Sample:{i}, output:{spike_sum_per_neuron} ")
+
