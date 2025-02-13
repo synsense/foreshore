@@ -7,6 +7,9 @@ from torchmetrics.classification import (
     Precision,
     Recall,
 )
+from thunder.audio.predictions import Predict
+from torchmetrics.classification.stat_scores import BinaryStatScores
+from torch import FloatTensor
 
 # from torchmetrics.functional.classification.precision_recall import  _precision_recall_reduce
 from torchmetrics.classification.stat_scores import MulticlassStatScores
@@ -54,7 +57,7 @@ def multiclassConfusionMatrix(pred, target):
             tp_gun,fp_gun,tn_gun,fn_gun,
             tp_scream,fp_scream,tn_scream,fn_scream,
             none_active,many_active_neurons]
-    
+
 #---------------------------------------------------------------#
 # Metrics to monitor predicitons of Background
 #---------------------------------------------------------------#
@@ -106,7 +109,7 @@ def multiclassConfusionMatrix(pred, target):
 #---------------------------------------------------------------#
 # Metrics to monitor predicitons of Glass breaking
 #---------------------------------------------------------------#
-class Precision_glass(MulticlassStatScores):
+class Precision_glass(BinaryStatScores):
    
     is_differentiable: bool = False
     higher_is_better: Optional[bool] = True
@@ -150,11 +153,22 @@ class TP_glass(__torch2ts_scalar(Precision_glass)):
     """TP glass"""
     def compute(self) -> torch.Tensor:
         return self.tp.float()[0]
+
+class FPR_glass(__torch2ts_scalar(Precision_glass)):
+    """ False positive rate for glass samples: FP / (TN + FP)"""
+    def compute(self) -> torch.Tensor:
+        FPR = _safe_divide(self.fp, self.tn + self.fp)
+        return FPR.float()   
     
+class TPR_glass(__torch2ts_scalar(Precision_glass)):
+    """ True positive rate for glass samples: FP / (TN + FP)"""
+    def compute(self) -> torch.Tensor:
+        TPR = _safe_divide(self.tp, self.tp + self.fn)
+        return TPR.float()
 #---------------------------------------------------------------#
 # Metrics to monitor predicitons of Gun shot
 #---------------------------------------------------------------#
-class Precision_gun(MulticlassStatScores):
+class Precision_gun(BinaryStatScores):
    
     is_differentiable: bool = False
     higher_is_better: Optional[bool] = True
@@ -199,10 +213,21 @@ class TP_gun(__torch2ts_scalar(Precision_gun)):
     def compute(self) -> torch.Tensor:
         return self.tp.float()[0]
 
+class FPR_gun(__torch2ts_scalar(Precision_gun)):
+    """ False positive rate for gun samples: FP / (TN + FP)"""
+    def compute(self) -> torch.Tensor:
+        FPR = _safe_divide(self.fp, self.tn + self.fp)
+        return FPR.float()   
+    
+class TPR_gun(__torch2ts_scalar(Precision_gun)):
+    """ True positive rate for gun samples: FP / (TN + FP)"""
+    def compute(self) -> torch.Tensor:
+        TPR = _safe_divide(self.tp, self.tp + self.fn)
+        return TPR.float()
 #---------------------------------------------------------------#
 # Metrics to monitor predicitons of Scream sound
 #---------------------------------------------------------------#
-class Precision_scream(MulticlassStatScores):
+class Precision_scream(BinaryStatScores):
    
     is_differentiable: bool = False
     higher_is_better: Optional[bool] = True
@@ -247,10 +272,21 @@ class TP_scream(__torch2ts_scalar(Precision_scream)):
     def compute(self) -> torch.Tensor:
         return self.tp.float()[0]
 
+class FPR_scream(__torch2ts_scalar(Precision_scream)):
+    """ False positive rate for scream samples: FP / (TN + FP)"""
+    def compute(self) -> torch.Tensor:
+        FPR = _safe_divide(self.fp, self.tn + self.fp)
+        return FPR.float()   
+    
+class TPR_scream(__torch2ts_scalar(Precision_scream)):
+    """ True positive rate for scream samples: FP / (TN + FP)"""
+    def compute(self) -> torch.Tensor:
+        TPR = _safe_divide(self.tp, self.tp + self.fn)
+        return TPR.float()
 #---------------------------------------------------------------#
 # Metrics to monitor more than one or none neuron active 
 #---------------------------------------------------------------#
-class Precision_wrongprediciton(MulticlassStatScores):
+class Precision_wrongprediciton(BinaryStatScores):
    
     is_differentiable: bool = False
     higher_is_better: Optional[bool] = True
@@ -313,7 +349,7 @@ class NewMulticlassStatScore(MulticlassStatScores):
 class MulticlassAccuracy(MulticlassAccuracy):
     """Multiclass accuracy"""
 
-class ConfusionMatrixElements(NewMulticlassStatScore):
+class ConfusionMatrixElements(BinaryStatScores):
 
     is_differentiable: bool = False
     higher_is_better: Optional[bool] = True
@@ -350,3 +386,62 @@ class ConfusionMatrixElements(NewMulticlassStatScore):
 
         self._update_state(tp, fp, tn, fn)
 
+#---------------------------------------------------------------#
+# Rate metrics
+#---------------------------------------------------------------#
+class TPR(__torch2ts_scalar(ConfusionMatrixElements)):
+    """ True positive rate: TP / (TP + FN)"""
+    def compute(self) -> torch.Tensor:
+        TPR = _safe_divide(self.tp, self.tp + self.fn)
+        return TPR.float()
+
+class FPR(__torch2ts_scalar(ConfusionMatrixElements)):
+    """ False positive rate: FP / (TN + FP)"""
+    def compute(self) -> torch.Tensor:
+        FPR = _safe_divide(self.fp, self.tn + self.fp)
+        return FPR.float()
+
+class BinaryMultiThresholdMultilabelPrediction(Predict):
+    """Computes the binary classification decision of the network over the entire sample. I.e. the
+    output is a single decision without time dimension, by applying multiple thresholds.
+    This class can only be used when the signal is a membrane potential.
+
+    1 : if neuron fires at least once
+    0 : if the neuron is silent.
+    """
+
+    def __init__(self, dt, monitored_thresholds):
+        self.dt = dt
+        self.monitored_thresholds = monitored_thresholds
+
+    def __call__(self, signal: FloatTensor) -> FloatTensor:
+        """Computes the prediction.
+
+        Args:
+            signal (FloatTensor): continuous time series (usually Vmem). dim : (batch_size, n_time_steps, 1)
+        Kwargs:
+            monitored_threshold (float): the signal is thresholded at this value, all values above are interpreted as spikes (1) and zero otherwise
+
+        Returns:
+            FloatTensor: Binary prediction results [0., 1., 0., ...] dim : (batch_size, )
+        """
+        assert [2] == 1
+
+        batch_size = signal.size()[0]
+        self.n_time_steps = torch.tensor(signal.size()[1])
+        self.steps_per_sec = torch.tensor(1 / self.dt)
+        sig_length = int(_safe_divide(self.n_time_steps, self.steps_per_sec))
+        multithreshold_prediction = torch.zeros(
+            (sig_length, batch_size, len(self.monitored_thresholds)))
+
+        for th, threshold in enumerate(self.monitored_thresholds):
+            spikes = (signal >= threshold) * 1.0
+            for sec in range(sig_length):
+                start = sec * self.steps_per_sec.type(torch.int).item()
+                end = start + self.steps_per_sec.type(torch.int).item()
+                current_spikes = spikes[:, start:end, :]
+                spike_sum = torch.sum(current_spikes, dim=1)  # batch_size x n_classe
+                
+                multithreshold_prediction[sec,:,th] = torch.clamp(spike_sum, 0, 1).squeeze()
+
+        return multithreshold_prediction  # batch_size x monitored_threhsolds
