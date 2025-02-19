@@ -36,6 +36,8 @@ elif system == "ubuntu":
 
 
 save_afe_results_path = os.path.join(repo_path,"AFE_samna/AFE_recordings/")
+# save_name_folder = os.path.join(save_afe_results_path,"AFEsamna_distances/")
+# save_name_folder = os.path.join(save_afe_results_path,"AFEsamna_volumes/")
 save_name_folder = os.path.join(save_afe_results_path,"AFE_comparisons/")
 
 all_audio_samples = [16,16,1277,543,1602,1258,11]
@@ -89,6 +91,11 @@ afesim_pdm_dn_off = AFESimPDM.from_specification(
                                                 dt=dt_s,
                                             )
 
+# distances = [10,30,50,70,90]
+# distances = [210,210,210]
+# volumes = [1,2,3,4,5,6,7,8]
+# audio_samp = 1258
+# for i, vol in enumerate(volumes):
 for i, audio_samp in enumerate(all_audio_samples):
     print(f"Start recording sample {audio_samp}")
     test_file = os.path.join(wav_file_folder,f"sample_{audio_samp}.wav")
@@ -121,6 +128,8 @@ for i, audio_samp in enumerate(all_audio_samples):
     # ------------------------------ #
     print(f"Running AFESamna")
     name_afe_file = f"afesamna_dn_on_sample_{audio_samp}"
+    # name_afe_file = f"afesamna_dn_on_sample_{audio_samp}_vol{vol}_15cm_midvolmac"
+    # name_afe_file = f"afesamna_dn_on_sample_{audio_samp}_{dist}cm"
     afesamna = AFESamna(device=board, dt = dt_s, divisive_norm=True)
     play_obj = wave_obj.play()
     audio_events, _, _ = afesamna.evolve(np.zeros([0, N, 0]), flip_and_encode=False)
