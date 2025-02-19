@@ -133,15 +133,15 @@ for i, data in enumerate(partition_data):
             
     del xylo_monitor
 
-# Save results
-if output_mode == "Spike":
-    spikes_filename = f"xyloMonitor_spikes_{set_thrs[0]}_{set_thrs[1]}_{set_thrs[2]}"
-    pred_filename  = f"xyloMonitor_predictions_{set_thrs[0]}_{set_thrs[1]}_{set_thrs[2]}"
-    np.save(os.path.join(results_folder, spikes_filename), spike_activity)
-    np.save(os.path.join(results_folder, pred_filename), predictions)
-elif output_mode == "Vmem":
-    vmem_filename = f"xyloMonitor_vmem_{set_thrs[0]}_{set_thrs[1]}_{set_thrs[2]}"
-    np.save(os.path.join(results_folder, vmem_filename), vmem_activity)
+    # Save results
+    if output_mode == "Spike":
+        spikes_filename = f"xyloMonitor_spikes_{set_thrs[0]}_{set_thrs[1]}_{set_thrs[2]}"
+        pred_filename  = f"xyloMonitor_predictions_{set_thrs[0]}_{set_thrs[1]}_{set_thrs[2]}"
+        np.save(os.path.join(results_folder, spikes_filename), spike_activity)
+        np.save(os.path.join(results_folder, pred_filename), predictions)
+    elif output_mode == "Vmem":
+        vmem_filename = f"xyloMonitor_vmem_{set_thrs[0]}_{set_thrs[1]}_{set_thrs[2]}"
+        np.save(os.path.join(results_folder, vmem_filename), vmem_activity)
 
 # ------------------------------------------------------------------------------------------------------------------------ #
 
