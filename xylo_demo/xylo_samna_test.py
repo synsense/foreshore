@@ -14,7 +14,7 @@ from xylosim_utils import load_ckpt_into_backbone, load_data_from_checkpoint
 # Select if you are testing:
 # xyloSamna: send input spikes directly to xylohdk 
 # xyloSim: simulation of xylohdk 
-test_type = 'xyloSamna'
+test_type = 'xyloSim'
 record_power = False
 record_states = False
 
@@ -32,10 +32,10 @@ record_states = False
 # model_path = repo_path + "experiments/trained_results/8f654c3751c549fc81d900840ed11829/"
 # trained_model = "checkpoints/th=1.00.ckpt"
 
-# Model trained with divisive norm, removing transient, and introducing the shifting in simulation to work with sdm=24 in live-demo 
-# model_path = repo_path + "experiments/trained_checkpoints/afesim3_pdm/mlruns/933646483034628990/2396c884dc7f4077bf7c94e7e9c2ec79/"
-# trained_model = "checkpoints/epoch=249-acc_macro=0.9204-th=0.90.ckpt"
-# model_path = repo_path + "experiments/trained_results/2396c884dc7f4077bf7c94e7e9c2ec79/"
+# Model retrain for 13 ch with 16 channels as input, with divisive normalization and eliminating the transients at the begining of the sample
+model_path = repo_path + "experiments/trained_checkpoints/afesim3_external/mlruns/952876130222250560/3c91b224580349f19b2eea18965a2d6c/"
+trained_model = "checkpoints/epoch=356-acc_macro=0.9718-th=0.90.ckpt"
+# model_path = repo_path + "experiments/trained_results/3c91b224580349f19b2eea18965a2d6c/"
 # trained_model = "checkpoints/th=0.90.ckpt"
 partition = 'val'
 
