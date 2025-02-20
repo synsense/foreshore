@@ -105,8 +105,6 @@ for i, data in enumerate(partition_data):
     sound_label = data['label']
     num_label = data['label_idx']
 
-    # Create name of sample
-    name_results_file = f"sample_{i}_label_{num_label}"
     duration, wave_obj = get_wave_object(test_file)
     N = int((duration)/model_dt)
     sim_input_data = np.zeros((N,16))
