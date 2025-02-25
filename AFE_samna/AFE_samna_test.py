@@ -17,7 +17,7 @@ test_type = "AFESamna"
 # Selet type of input data for the test
 # chirp: input signal is a chirp
 # single_frequency: input is an array with a sine of a single frequency
-input_signal_type = "chirp"
+input_signal_type = "single_frequency"
 
 # Other paramters
 # sampling frequency of the audio
@@ -28,7 +28,10 @@ dt_s = 0.009994
 add_silence = False
 # number of bits used for quantizing the audio signal.
 num_bits_Q = 16
-input_signal_duration = 5
+input_signal_duration = 2
+
+# Naming
+tag = "60cm_vol8_maxvolmac"
 
 # ------------------------------------------- Input and output result paths ------------------------------------------- #
 afe_general_path = repo_path+"AFE_samna/"
@@ -45,7 +48,7 @@ if input_signal_type == "chirp":
     wav_filename = f"afe_chirp_{fmin}_{fmax}.wav"
     test_folder_in = os.path.join(afe_filterbank_test_path,f"chirp_test/input/")
     test_folder_out = os.path.join(afe_filterbank_test_path,f"chirp_test/output/{test_type}/")
-    results_filename = f"{test_type}_{input_signal_type}_fmin{fmin}_fmax{fmax}"
+    results_filename = f"{test_type}_{input_signal_type}_fmin{fmin}_fmax{fmax}_{tag}"
     input_data_path = os.path.join(test_folder_in,wav_filename)
     output_data_path = os.path.join(test_folder_out,results_filename)
     if not os.path.exists(input_data_path):
@@ -128,7 +131,7 @@ if test_type ==  "AFESamna":
         for freq in center_freqs:
             wav_filename = f"freq_{freq}.wav"
             input_data_path = os.path.join(test_folder_in,wav_filename)
-            results_filename = f"{test_type}_{input_signal_type}_freq_{freq}"
+            results_filename = f"{test_type}_{input_signal_type}_freq_{freq}_{tag}_{tag}"
         
             # Load input data
             # ------------------------ #  
