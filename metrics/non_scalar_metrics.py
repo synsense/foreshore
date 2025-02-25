@@ -125,8 +125,8 @@ class TableResults(BaseNonScalarMetric):
 
         # Calculate metrics
         Accuracy = (TP + TN)/(TP+TN+FP+FN)
-        MissRate = FN/(TP+FP)
-        FPR = FP/(TN+FN) 
+        MissRate = FN/(TP+FN)
+        FPR = FP/(TN+FP) 
 
         # Add values to metrics table
         metrics_table[:,0] = Accuracy
