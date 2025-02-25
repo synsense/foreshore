@@ -28,12 +28,12 @@ elif system == "ubuntu":
 
     # MODEL PATHS
     # Model retrain with divisive normalization but eliminating the transients at the begining of the sample
-    model_path = repo_path + "experiments/trained_checkpoints/afesim3_external/mlruns/952876130222250560/8f654c3751c549fc81d900840ed11829/"
-    trained_model = "checkpoints/epoch=468-acc_macro=0.9656-th=1.00.ckpt"
+    # model_path = repo_path + "experiments/trained_checkpoints/afesim3_external/mlruns/952876130222250560/8f654c3751c549fc81d900840ed11829/"
+    # trained_model = "checkpoints/epoch=468-acc_macro=0.9656-th=1.00.ckpt"
 
     # Model retrain for 13 ch with 16 channels as input, with divisive normalization and eliminating the transients at the begining of the sample
-    # model_path = repo_path + "experiments/trained_checkpoints/afesim3_external/mlruns/952876130222250560/3c91b224580349f19b2eea18965a2d6c/"
-    # trained_model = "checkpoints/epoch=356-acc_macro=0.9718-th=0.90.ckpt"
+    model_path = repo_path + "experiments/trained_checkpoints/afesim3_external/mlruns/952876130222250560/3c91b224580349f19b2eea18965a2d6c/"
+    trained_model = "checkpoints/epoch=356-acc_macro=0.9718-th=0.90.ckpt"
 
 # ------------------------------------------------------------------------------------------------------------------------ #
 # RESULTS PATHS
@@ -41,6 +41,7 @@ save_results_path = os.path.join(repo_path, "experiments/validated_results/xyloH
 unique_exp_name = model_path.split('/')[-2]       
 save_results_path = os.path.join(save_results_path,unique_exp_name)
 folder_tag = "dist_30_cm_vol_3"
+zeros_added = False
 results_folder = os.path.join(save_results_path,folder_tag)
 
 # ------------------------------------------------------------------------------------------------------------------------ #
@@ -49,7 +50,11 @@ results_save_path = f"{repo_path}experiments/validated_results/xyloHdk"
 # We use the same folder name as the checkpoint to identify the results of this test
 unique_folder_name = model_path.split('/')[-2]
 results_save_path = os.path.join(results_save_path,unique_folder_name)
-results_save_path = os.path.join(results_save_path,"ROC_results_independent/")
+results_save_path = os.path.join(results_save_path,folder_tag)
+if zeros_added:
+    results_save_path = os.path.join(results_save_path,"ROC_results_independent_zeros_added/")
+else:
+    results_save_path = os.path.join(results_save_path,"ROC_results_independent/")
 if not os.path.exists(results_save_path):
     os.mkdir(results_save_path)
 
@@ -76,14 +81,11 @@ thrs_glass = np.arange(thr_out[0]-range_thr,thr_out[0]+range_thr,step_thr)
 thrs_gun = np.arange(thr_out[1]-range_thr,thr_out[1]+range_thr,step_thr)
 thrs_scream = np.arange(thr_out[2]-range_thr,thr_out[2]+range_thr,step_thr)
 
-# Second round
-thrs_glass = np.arange(120,645,5)
-thrs_gun = np.arange(120,645,5)
-thrs_scream = np.arange(120,645,5)
-
-# ------------------------------------------------------------------------------------------------------------------------ #
 # LOAD THE VMEM RESULTS
-vmem_data_filename = f"xyloMonitor_vmem_{thr_out[0]}_{thr_out[1]}_{thr_out[2]}.npy"
+if zeros_added:
+    vmem_data_filename = f"xyloMonitor_vmem_{thr_out[0]}_{thr_out[1]}_{thr_out[2]}_zeros_added.npy"
+else:
+    vmem_data_filename = f"xyloMonitor_vmem_{thr_out[0]}_{thr_out[1]}_{thr_out[2]}.npy"    
 vmem_activity = np.load(os.path.join(results_folder,vmem_data_filename))
 
 for th_gl in thrs_glass:
