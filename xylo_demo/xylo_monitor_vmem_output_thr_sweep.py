@@ -28,20 +28,20 @@ elif system == "ubuntu":
 
     # MODEL PATHS
     # Model retrain with divisive normalization but eliminating the transients at the begining of the sample
-    # model_path = repo_path + "experiments/trained_checkpoints/afesim3_external/mlruns/952876130222250560/8f654c3751c549fc81d900840ed11829/"
-    # trained_model = "checkpoints/epoch=468-acc_macro=0.9656-th=1.00.ckpt"
+    model_path = repo_path + "experiments/trained_checkpoints/afesim3_external/mlruns/952876130222250560/8f654c3751c549fc81d900840ed11829/"
+    trained_model = "checkpoints/epoch=468-acc_macro=0.9656-th=1.00.ckpt"
 
     # Model retrain for 13 ch with 16 channels as input, with divisive normalization and eliminating the transients at the begining of the sample
-    model_path = repo_path + "experiments/trained_checkpoints/afesim3_external/mlruns/952876130222250560/3c91b224580349f19b2eea18965a2d6c/"
-    trained_model = "checkpoints/epoch=356-acc_macro=0.9718-th=0.90.ckpt"
+    # model_path = repo_path + "experiments/trained_checkpoints/afesim3_external/mlruns/952876130222250560/3c91b224580349f19b2eea18965a2d6c/"
+    # trained_model = "checkpoints/epoch=356-acc_macro=0.9718-th=0.90.ckpt"
 
 # ------------------------------------------------------------------------------------------------------------------------ #
 # RESULTS PATHS
 save_results_path = os.path.join(repo_path, "experiments/validated_results/xyloHdk")
 unique_exp_name = model_path.split('/')[-2]       
 save_results_path = os.path.join(save_results_path,unique_exp_name)
-folder_tag = "dist_30_cm_vol_3"
 zeros_added = False
+folder_tag = "dist_10_cm_vol_3_pcvol95percent"
 results_folder = os.path.join(save_results_path,folder_tag)
 
 # ------------------------------------------------------------------------------------------------------------------------ #
@@ -77,20 +77,35 @@ range_thr = 500
 step_thr = 50
 # ------------------------------------------------------------------------------------------------------------------------ #
 # DEFINE THE THRESHOLD SWEEP RANGES
-thrs_glass = np.arange(thr_out[0]-range_thr,thr_out[0]+range_thr,step_thr)
-thrs_gun = np.arange(thr_out[1]-range_thr,thr_out[1]+range_thr,step_thr)
-thrs_scream = np.arange(thr_out[2]-range_thr,thr_out[2]+range_thr,step_thr)
+# thrs_glass = np.arange(thr_out[0]-range_thr,thr_out[0]+range_thr,step_thr)
+# thrs_gun = np.arange(thr_out[1]-range_thr,thr_out[1]+range_thr,step_thr)
+# thrs_scream = np.arange(thr_out[2]-range_thr,thr_out[2]+range_thr,step_thr)
+
+# Model 3c9 without zeros added and distance 10cm volume 3 and pc volume at 95%
+# thrs_glass = np.arange(60,1000,20)
+# thrs_gun = np.arange(60,1000,20)
+# thrs_scream = np.arange(60,1000,20)
+
+# Model 3c9 with zeros added and distance 10cm volume 3 and pc volume at 95%
+# thrs_glass = np.arange(40,1000,20)
+# thrs_gun = np.arange(40,1000,20)
+# thrs_scream = np.arange(40,1000,20)
+
+# Model 8f6 distance 10cm volume 3 and pc volume at 95%
+thrs_glass = np.arange(50,1020,20)
+thrs_gun = np.arange(60,550,10)
+thrs_scream = np.arange(50,1020,20)
 
 # LOAD THE VMEM RESULTS
 if zeros_added:
-    vmem_data_filename = f"xyloMonitor_vmem_{thr_out[0]}_{thr_out[1]}_{thr_out[2]}_zeros_added.npy"
+    vmem_data_filename = f"xyloMonitor_vmem_10000_10000_10000_zeros_added.npy"
 else:
-    vmem_data_filename = f"xyloMonitor_vmem_{thr_out[0]}_{thr_out[1]}_{thr_out[2]}.npy"    
+    vmem_data_filename = f"xyloMonitor_vmem_10000_10000_10000.npy"      
 vmem_activity = np.load(os.path.join(results_folder,vmem_data_filename))
 
 for th_gl in thrs_glass:
     print(f'Sweeping glass, with thrs: {th_gl}, 1000, 1000')
-    th_gu, th_s = 1000,1000
+    th_gu, th_s = 10000,10000
     results_name_file = f"xylomonitor_spikes_{th_gl}_{th_gu}_{th_s}"
     spike_activity = np.zeros((N_samples,3))
     model_output = np.zeros((vmem_activity.shape[1],3))
@@ -112,7 +127,7 @@ for th_gl in thrs_glass:
 
 for th_gu in thrs_gun:
     print(f'Sweeping gun, with thrs: 1000, {th_gu}, 1000')
-    th_gl, th_s = 1000,1000
+    th_gl, th_s = 10000,10000
     results_name_file = f"xylomonitor_spikes_{th_gl}_{th_gu}_{th_s}"
     spike_activity = np.zeros((N_samples,3))
     model_output = np.zeros((vmem_activity.shape[1],3))
@@ -133,7 +148,7 @@ for th_gu in thrs_gun:
 
 for th_s in thrs_scream:
     print(f'Sweeping gun, with thrs: 1000, 1000, {th_s}')
-    th_gl, th_gu = 1000,1000
+    th_gl, th_gu = 10000,10000
     results_name_file = f"xylomonitor_spikes_{th_gl}_{th_gu}_{th_s}"
     spike_activity = np.zeros((N_samples,3))
     model_output = np.zeros((vmem_activity.shape[1],3))
