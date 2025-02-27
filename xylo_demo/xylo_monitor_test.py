@@ -102,7 +102,7 @@ save_results_path = os.path.join(save_results_path,unique_exp_name)
 if not os.path.exists(save_results_path):
     os.mkdir(save_results_path)
 
-folder_tag = "dist_30_cm_vol7"
+folder_tag = "dist_20_cm_vol6_pc80percent"
 zeros_added = False
 
 results_folder = os.path.join(save_results_path,folder_tag)
@@ -135,8 +135,6 @@ predictions = np.ones(N_samples) * -1
 spike_activity = np.ones((N_samples,3)) * -1
 
 for i, data in enumerate(partition_data):
-    if i > 4:
-        break
     test_file = data['path']
     if system == "demolap" or system == "mac":
         new_data_path = data['path'].split('rare-sound-detection/')[-1]
@@ -201,67 +199,59 @@ from rockpool.transform import quantize_methods as q
 # Get specs and xylo configuration
 spec = mapper(model.as_graph(), weight_dtype='float', threshold_dtype='float', dash_dtype='float')
 spec.update(q.channel_quantize(**spec))
-original_thr = spec['threshold_out']
+set_thrs = spec['threshold_out']
+xylo_config, is_valid, msg = config_from_specification(**spec)
+xylo_config.operation_mode = samna.xyloAudio3.OperationMode.RealTime
 
+N_samples = len(partition_data)
+predictions = np.ones(N_samples) * -1
+spike_activity = np.ones((N_samples,3)) * -1
 
-gun_thresholds = [500,400,300,200]
-for th_gu in gun_thresholds:
-    set_thrs = [original_thr[0],th_gu,original_thr[2]]
-    spec['threshold_out'] = set_thrs
-    xylo_config, is_valid, msg = config_from_specification(**spec)
-    xylo_config.operation_mode = samna.xyloAudio3.OperationMode.RealTime
+for i, data in enumerate(partition_data):
+    test_file = data['path']
+    if system == "demolap" or system == "mac":
+        new_data_path = data['path'].split('rare-sound-detection/')[-1]
+        new_data_path = os.path.join(repo_path,new_data_path)
+        test_file = new_data_path
+    sound_label = data['label']
+    num_label = data['label_idx']
 
-    N_samples = len(partition_data)
-    predictions = np.ones(N_samples) * -1
-    spike_activity = np.ones((N_samples,3)) * -1
+    duration, wave_obj = get_wave_object(test_file)
+    N = int((duration)/model_dt)
+    sim_input_data = np.zeros((N,16))
+    # Create XyloMonitor object
+    xylo_monitor = XyloMonitor(device=board,config=xylo_config, dt=model_dt,
+                            output_mode=output_mode,dn_active=divisive_norm,digital_microphone=True)
+    play_obj = wave_obj.play()        
+    output, _, rec = xylo_monitor.evolve(input_data = sim_input_data,record=False,record_power=record_power)
+    play_obj.wait_done()
+    model_output = np.asarray(output)
+    if i == 0 :
+        vmem_activity = np.zeros((N_samples,330,3))
+    
+    # Perform model predicitons
+    if output_mode == "Spike":
+        spike_sum_per_neuron = np.sum(model_output, axis=0)
+        spike_activity[i,:] = np.sum(model_output, axis=0)
+        predictions[i] = most_active_prediciton(spike_sum_per_neuron, extra_classes = 2)
+        print(f"Sample:{i}, label {num_label}:{sound_label}, output:{spike_sum_per_neuron}")
+    
+    elif output_mode == "Vmem":
+        vmem_activity[i,:,:] = model_output[:330,:]
+        print(f"Sample:{i}, label {num_label}:{sound_label}, max output per neuron:{np.max(model_output, axis = 0)}")
+            
+    del xylo_monitor
 
-    for i, data in enumerate(partition_data):
-        if i > 4:
-            break
-        test_file = data['path']
-        if system == "demolap" or system == "mac":
-            new_data_path = data['path'].split('rare-sound-detection/')[-1]
-            new_data_path = os.path.join(repo_path,new_data_path)
-            test_file = new_data_path
-        sound_label = data['label']
-        num_label = data['label_idx']
-
-        duration, wave_obj = get_wave_object(test_file)
-        N = int((duration)/model_dt)
-        sim_input_data = np.zeros((N,16))
-        # Create XyloMonitor object
-        xylo_monitor = XyloMonitor(device=board,config=xylo_config, dt=model_dt,
-                                output_mode=output_mode,dn_active=divisive_norm,digital_microphone=True)
-        play_obj = wave_obj.play()        
-        output, _, rec = xylo_monitor.evolve(input_data = sim_input_data,record=False,record_power=record_power)
-        play_obj.wait_done()
-        model_output = np.asarray(output)
-        if i == 0 :
-            vmem_activity = np.zeros((N_samples,330,3))
-        
-        # Perform model predicitons
-        if output_mode == "Spike":
-            spike_sum_per_neuron = np.sum(model_output, axis=0)
-            spike_activity[i,:] = np.sum(model_output, axis=0)
-            predictions[i] = most_active_prediciton(spike_sum_per_neuron, extra_classes = 2)
-            print(f"Sample:{i}, label {num_label}:{sound_label}, output:{spike_sum_per_neuron}")
-        
-        elif output_mode == "Vmem":
-            vmem_activity[i,:,:] = model_output[:330,:]
-            print(f"Sample:{i}, label {num_label}:{sound_label}, max output per neuron:{np.max(model_output, axis = 0)}")
-                
-        del xylo_monitor
-
-        # Save results
-        if output_mode == "Spike":
-            spikes_filename = f"xyloMonitor_spikes_{set_thrs[0]}_{set_thrs[1]}_{set_thrs[2]}"
-            pred_filename  = f"xyloMonitor_predictions_{set_thrs[0]}_{set_thrs[1]}_{set_thrs[2]}"
-            np.save(os.path.join(results_folder, spikes_filename), spike_activity)
-            np.save(os.path.join(results_folder, pred_filename), predictions)
-        elif output_mode == "Vmem":
-            if zeros_added:
-                vmem_filename = f"xyloMonitor_vmem_{set_thrs[0]}_{set_thrs[1]}_{set_thrs[2]}_zeros_added"
-            else:
-                vmem_filename = f"xyloMonitor_vmem_{set_thrs[0]}_{set_thrs[1]}_{set_thrs[2]}"
-            np.save(os.path.join(results_folder, vmem_filename), vmem_activity)
+    # Save results
+    if output_mode == "Spike":
+        spikes_filename = f"xyloMonitor_spikes_{set_thrs[0]}_{set_thrs[1]}_{set_thrs[2]}"
+        pred_filename  = f"xyloMonitor_predictions_{set_thrs[0]}_{set_thrs[1]}_{set_thrs[2]}"
+        np.save(os.path.join(results_folder, spikes_filename), spike_activity)
+        np.save(os.path.join(results_folder, pred_filename), predictions)
+    elif output_mode == "Vmem":
+        if zeros_added:
+            vmem_filename = f"xyloMonitor_vmem_{set_thrs[0]}_{set_thrs[1]}_{set_thrs[2]}_zeros_added"
+        else:
+            vmem_filename = f"xyloMonitor_vmem_{set_thrs[0]}_{set_thrs[1]}_{set_thrs[2]}"
+        np.save(os.path.join(results_folder, vmem_filename), vmem_activity)
 
