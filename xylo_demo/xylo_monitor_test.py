@@ -133,11 +133,12 @@ xylo_config.operation_mode = samna.xyloAudio3.OperationMode.RealTime
 
 # ------------------------------------------------------------------------------------------------------------------------ #
 # REWRITE AUDIO PATHS
-# We will give the file where we gather scream sound of high snr without  modifying the volume
-# And the files for scream and gun shot, also with high snr but modifying the volume to -20
-short_dataset_path = os.path.join(repo_path, f"original_wav_files/{data_config_id}/val_short_dataset")
-data_folder = os.path.join(short_dataset_path,f"config_{data_config_id}_{partition}_glass_original_gun_scream_20.json")
-add_name_tag = "glass_original_gun_scream_20"
+# We will give the configfile where we gather the glass samples and modifying the volume
+# of only scream and gun shot to volume -20. Note that this time, we are using the whole 
+# dataste with different snrs
+new_dataset_path = os.path.join(repo_path, f"original_wav_files/{data_config_id}/val_gun_scream_vol_20/")
+data_folder = os.path.join(new_dataset_path,f"config_{data_config_id}_{partition}.json")
+add_name_tag = "whole_glass_original_gun_scream_20"
 
 with open(data_folder) as f:
     partition_data = json.load(f)
