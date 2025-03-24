@@ -39,12 +39,12 @@ elif system == "ubuntu":
 
     # MODEL PATHS
     # Model retrain with divisive normalization but eliminating the transients at the begining of the sample
-    model_path = repo_path + "experiments/trained_checkpoints/afesim3_external/mlruns/952876130222250560/8f654c3751c549fc81d900840ed11829/"
-    trained_model = "checkpoints/epoch=468-acc_macro=0.9656-th=1.00.ckpt"
+    # model_path = repo_path + "experiments/trained_checkpoints/afesim3_external/mlruns/952876130222250560/8f654c3751c549fc81d900840ed11829/"
+    # trained_model = "checkpoints/epoch=468-acc_macro=0.9656-th=1.00.ckpt"
 
     # Model retrain adding background class, with divisive normalization but eliminating the transients at the begining of the sample
-    # model_path = repo_path + "experiments/trained_checkpoints/afesim3_external/mlruns/521662576074647399/95c3e5eeab79426c89e49f662b102e28/"
-    # trained_model = f"{model_path}checkpoints/epoch=46-acc_macro=0.8412-th=0.90.ckpt"
+    model_path = repo_path + "experiments/trained_checkpoints/afesim3_external/mlruns/521662576074647399/95c3e5eeab79426c89e49f662b102e28/"
+    trained_model = "checkpoints/epoch=46-acc_macro=0.8412-th=0.90.ckpt"
 
 
     # AUDIO PATHS
@@ -69,12 +69,12 @@ elif system == "demolap":
 
     # MODEL PATHS
     # Model retrain with divisive normalization but eliminating the transients at the begining of the sample
-    model_path = repo_path + "experiments/trained_checkpoints/8f654c3751c549fc81d900840ed11829/"
-    trained_model = f"{model_path}checkpoints/th=1.00.ckpt"
+    # model_path = repo_path + "experiments/trained_checkpoints/8f654c3751c549fc81d900840ed11829/"
+    # trained_model = f"{model_path}checkpoints/th=1.00.ckpt"
 
     # Model retrain adding background class, with divisive normalization but eliminating the transients at the begining of the sample
-    # model_path = repo_path + "experiments/trained_checkpoints/95c3e5eeab79426c89e49f662b102e28/"
-    # trained_model = f"{model_path}checkpoints/th=0.90.ckpt"
+    model_path = repo_path + "experiments/trained_checkpoints/95c3e5eeab79426c89e49f662b102e28/"
+    trained_model = f"{model_path}checkpoints/th=0.90.ckpt"
 
     # AUDIO PATHS
     data_folder = os.path.join(repo_path, f"original_wav_files/{data_config_id}/{partition}/config_{data_config_id}_{partition}.json")
@@ -113,16 +113,17 @@ from rockpool.transform import quantize_methods as q
 # Get specs and xylo configuration
 spec = mapper(model.as_graph(), weight_dtype='float', threshold_dtype='float', dash_dtype='float')
 spec.update(q.channel_quantize(**spec))
-set_thrs = [10000,10000,10000]
+set_thrs = [10000,10000,10000,10000]
 spec['threshold_out'] = set_thrs
 xylo_config, is_valid, msg = config_from_specification(**spec)
 xylo_config.operation_mode = samna.xyloAudio3.OperationMode.RealTime
 
 # ------------------------------------------------------------------------------------------------------------------------ #
 add_name_tag = "original"
+num_classes = 4
 N_samples = len(partition_data)
 predictions = np.ones(N_samples) * -1
-spike_activity = np.ones((N_samples,3)) * -1
+spike_activity = np.ones((N_samples,num_classes)) * -1
 
 for i, data in enumerate(partition_data):
     test_file = data['path']
@@ -144,7 +145,7 @@ for i, data in enumerate(partition_data):
     play_obj.wait_done()
     model_output = np.asarray(output)
     if i == 0 :
-        vmem_activity = np.zeros((N_samples,330,3))
+        vmem_activity = np.zeros((N_samples,330,num_classes))
     
     # Perform model predicitons
     if output_mode == "Spike":
@@ -162,22 +163,22 @@ for i, data in enumerate(partition_data):
     # Save results
     if output_mode == "Spike":
         if add_name_tag:
-            spikes_filename = f"xyloMonitor_spikes_{set_thrs[0]}_{set_thrs[1]}_{set_thrs[2]}_{add_name_tag}"
-            pred_filename  = f"xyloMonitor_predictions_{set_thrs[0]}_{set_thrs[1]}_{set_thrs[2]}_{add_name_tag}"
+            spikes_filename = f"xyloMonitor_spikes_{set_thrs[0]}_{set_thrs[1]}_{set_thrs[2]}_{set_thrs[3]}_{add_name_tag}"
+            pred_filename  = f"xyloMonitor_predictions_{set_thrs[0]}_{set_thrs[1]}_{set_thrs[2]}_{set_thrs[3]}_{add_name_tag}"
         else:
-            spikes_filename = f"xyloMonitor_spikes_{set_thrs[0]}_{set_thrs[1]}_{set_thrs[2]}"
-            pred_filename  = f"xyloMonitor_predictions_{set_thrs[0]}_{set_thrs[1]}_{set_thrs[2]}"
+            spikes_filename = f"xyloMonitor_spikes_{set_thrs[0]}_{set_thrs[1]}_{set_thrs[2]}_{set_thrs[3]}"
+            pred_filename  = f"xyloMonitor_predictions_{set_thrs[0]}_{set_thrs[1]}_{set_thrs[2]}_{set_thrs[3]}"
         np.save(os.path.join(results_folder, spikes_filename), spike_activity)
         np.save(os.path.join(results_folder, pred_filename), predictions)
     elif output_mode == "Vmem":
         if zeros_added:
             if add_name_tag:
-                vmem_filename = f"xyloMonitor_vmem_{set_thrs[0]}_{set_thrs[1]}_{set_thrs[2]}_zeros_added_{add_name_tag}"
+                vmem_filename = f"xyloMonitor_vmem_{set_thrs[0]}_{set_thrs[1]}_{set_thrs[2]}_{set_thrs[3]}_zeros_added_{add_name_tag}"
             else:
-                vmem_filename = f"xyloMonitor_vmem_{set_thrs[0]}_{set_thrs[1]}_{set_thrs[2]}_zeros_added"
+                vmem_filename = f"xyloMonitor_vmem_{set_thrs[0]}_{set_thrs[1]}_{set_thrs[2]}_{set_thrs[3]}_zeros_added"
         else:
             if add_name_tag:
-                vmem_filename = f"xyloMonitor_vmem_{set_thrs[0]}_{set_thrs[1]}_{set_thrs[2]}_{add_name_tag}"
+                vmem_filename = f"xyloMonitor_vmem_{set_thrs[0]}_{set_thrs[1]}_{set_thrs[2]}_{set_thrs[3]}_{add_name_tag}"
             else:
-                vmem_filename = f"xyloMonitor_vmem_{set_thrs[0]}_{set_thrs[1]}_{set_thrs[2]}"
+                vmem_filename = f"xyloMonitor_vmem_{set_thrs[0]}_{set_thrs[1]}_{set_thrs[2]}_{set_thrs[3]}"
         np.save(os.path.join(results_folder, vmem_filename), vmem_activity)
