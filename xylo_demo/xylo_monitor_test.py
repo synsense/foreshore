@@ -12,7 +12,7 @@ from xylo_prediction_utils import most_active_prediciton
 board = samna.device.open_device("XyloAudio3TestBoard")
 # ------------------------------------------------------------------ #
 # SYSTEM PATHS
-system = "demolap" #ubuntu or mac or demolap
+system = "ubuntu" #ubuntu or mac or demolap
 partition = 'val'
 data_config_id = "28616bf33829798b84af3d20f3a8d2837e30c6ea"
 
@@ -24,16 +24,11 @@ if system == "mac":
     # model_path = repo_path + "experiments/trained_checkpoints/8f654c3751c549fc81d900840ed11829/"
     # trained_model = f"{model_path}checkpoints/th=1.00.ckpt"
 
-    # Model retrain for 13 channels as input, with divisive normalization and eliminating the transients at the begining of the sample
-    # model_path = repo_path + "experiments/trained_checkpoints/c9056b181d694a44aaee8cb5c254fb47/"
-    # trained_model = f"{model_path}checkpoints/th=0.70.ckpt"
-
-    # Model retrain for 13 ch witht 16 channels as input, with divisive normalization and eliminating the transients at the begining of the sample
-    # model_path = repo_path + "experiments/trained_checkpoints/3c91b224580349f19b2eea18965a2d6c/"
+    # Model retrain adding background class, with divisive normalization but eliminating the transients at the begining of the sample
+    # model_path = repo_path + "experiments/trained_checkpoints/95c3e5eeab79426c89e49f662b102e28/"
     # trained_model = f"{model_path}checkpoints/th=0.90.ckpt"
 
     # AUDIO PATHS
-    data_folder = os.path.join(repo_path, f"original_wav_files/{data_config_id}/{partition}")
     data_folder = os.path.join(repo_path, f"original_wav_files/{data_config_id}/{partition}/config_{data_config_id}_{partition}.json")
 
     with open(data_folder) as f:
@@ -44,16 +39,13 @@ elif system == "ubuntu":
 
     # MODEL PATHS
     # Model retrain with divisive normalization but eliminating the transients at the begining of the sample
-    # model_path = repo_path + "experiments/trained_checkpoints/afesim3_external/mlruns/952876130222250560/8f654c3751c549fc81d900840ed11829/"
-    # trained_model = "checkpoints/epoch=468-acc_macro=0.9656-th=1.00.ckpt"
+    model_path = repo_path + "experiments/trained_checkpoints/afesim3_external/mlruns/952876130222250560/8f654c3751c549fc81d900840ed11829/"
+    trained_model = "checkpoints/epoch=468-acc_macro=0.9656-th=1.00.ckpt"
 
-    # Model retrain for 13 channels as input, with divisive normalization and eliminating the transients at the begining of the sample
-    # model_path = repo_path + "experiments/trained_checkpoints/afesim3_external/mlruns/952876130222250560/c9056b181d694a44aaee8cb5c254fb47/"
-    # trained_model = "checkpoints/epoch=466-acc_macro=0.9650-th=0.70.ckpt"
+    # Model retrain adding background class, with divisive normalization but eliminating the transients at the begining of the sample
+    # model_path = repo_path + "experiments/trained_checkpoints/afesim3_external/mlruns/521662576074647399/95c3e5eeab79426c89e49f662b102e28/"
+    # trained_model = f"{model_path}checkpoints/epoch=46-acc_macro=0.8412-th=0.90.ckpt"
 
-    # Model retrain for 13 ch with 16 channels as input, with divisive normalization and eliminating the transients at the begining of the sample
-    # model_path = repo_path + "experiments/trained_checkpoints/afesim3_external/mlruns/952876130222250560/3c91b224580349f19b2eea18965a2d6c/"
-    # trained_model = "checkpoints/epoch=356-acc_macro=0.9718-th=0.90.ckpt"
 
     # AUDIO PATHS
     data_repo_path = "/opt/hdds/karla6/mivia-audio-events/"
@@ -80,20 +72,15 @@ elif system == "demolap":
     model_path = repo_path + "experiments/trained_checkpoints/8f654c3751c549fc81d900840ed11829/"
     trained_model = f"{model_path}checkpoints/th=1.00.ckpt"
 
-    # Model retrain for 13 channels as input, with divisive normalization and eliminating the transients at the begining of the sample
-    # model_path = repo_path + "experiments/trained_checkpoints/c9056b181d694a44aaee8cb5c254fb47/"
-    # trained_model = f"{model_path}checkpoints/th=0.70.ckpt"
-
-    # Model retrain for 13 ch witht 16 channels as input, with divisive normalization and eliminating the transients at the begining of the sample
-    # model_path = repo_path + "experiments/trained_checkpoints/3c91b224580349f19b2eea18965a2d6c/"
+    # Model retrain adding background class, with divisive normalization but eliminating the transients at the begining of the sample
+    # model_path = repo_path + "experiments/trained_checkpoints/95c3e5eeab79426c89e49f662b102e28/"
     # trained_model = f"{model_path}checkpoints/th=0.90.ckpt"
 
     # AUDIO PATHS
-    # data_folder = os.path.join(repo_path, f"original_wav_files/{data_config_id}/{partition}")
-    # data_folder = os.path.join(repo_path, f"original_wav_files/{data_config_id}/{partition}/config_{data_config_id}_{partition}.json")
+    data_folder = os.path.join(repo_path, f"original_wav_files/{data_config_id}/{partition}/config_{data_config_id}_{partition}.json")
 
-    # with open(data_folder) as f:
-    #     partition_data = json.load(f)
+    with open(data_folder) as f:
+        partition_data = json.load(f)
 
 # ================================================================================================================================ #
 # SAVE PATHS
@@ -132,17 +119,7 @@ xylo_config, is_valid, msg = config_from_specification(**spec)
 xylo_config.operation_mode = samna.xyloAudio3.OperationMode.RealTime
 
 # ------------------------------------------------------------------------------------------------------------------------ #
-# REWRITE AUDIO PATHS
-# We will give the configfile where we gather the glass samples and modifying the volume
-# of only scream and gun shot to volume -20. Note that this time, we are using the whole 
-# dataste with different snrs
-new_dataset_path = os.path.join(repo_path, f"original_wav_files/{data_config_id}/val_gun_scream_vol_20/")
-data_folder = os.path.join(new_dataset_path,f"config_{data_config_id}_{partition}.json")
-add_name_tag = "whole_glass_original_gun_scream_20"
-
-with open(data_folder) as f:
-    partition_data = json.load(f)
-
+add_name_tag = "original"
 N_samples = len(partition_data)
 predictions = np.ones(N_samples) * -1
 spike_activity = np.ones((N_samples,3)) * -1
