@@ -14,7 +14,7 @@ board = samna.device.open_device("XyloAudio3TestBoard")
 # SYSTEM PATHS
 system = "ubuntu" #ubuntu or mac or demolap
 partition = 'val'
-data_config_id = "28616bf33829798b84af3d20f3a8d2837e30c6ea"
+data_config_id = "8fa3e5fb1f07ac5db0fc38c1ecf9b4d1ad926d7c" #"28616bf33829798b84af3d20f3a8d2837e30c6ea"
 
 if system == "mac":
     repo_path = "/Users/karla/Repositories/rare-sound-detection/"
@@ -25,8 +25,8 @@ if system == "mac":
     # trained_model = f"{model_path}checkpoints/th=1.00.ckpt"
 
     # Model retrain adding background class, with divisive normalization but eliminating the transients at the begining of the sample
-    # model_path = repo_path + "experiments/trained_checkpoints/95c3e5eeab79426c89e49f662b102e28/"
-    # trained_model = f"{model_path}checkpoints/th=0.90.ckpt"
+    # model_path = repo_path + "experiments/trained_checkpoints/9cccd8e353df48d9993a481cb41ebdc7/"
+    # trained_model = f"{model_path}checkpoints/th=0.70.ckpt"
 
     # AUDIO PATHS
     data_folder = os.path.join(repo_path, f"original_wav_files/{data_config_id}/{partition}/config_{data_config_id}_{partition}.json")
@@ -43,9 +43,8 @@ elif system == "ubuntu":
     # trained_model = "checkpoints/epoch=468-acc_macro=0.9656-th=1.00.ckpt"
 
     # Model retrain adding background class, with divisive normalization but eliminating the transients at the begining of the sample
-    model_path = repo_path + "experiments/trained_checkpoints/afesim3_external/mlruns/521662576074647399/95c3e5eeab79426c89e49f662b102e28/"
-    trained_model = "checkpoints/epoch=46-acc_macro=0.8412-th=0.90.ckpt"
-
+    model_path = repo_path + "experiments/trained_checkpoints/afesim3_external/mlruns/521662576074647399/9cccd8e353df48d9993a481cb41ebdc7/"
+    trained_model = "checkpoints/epoch=260-acc_macro=0.9534-th=0.70.ckpt"
 
     # AUDIO PATHS
     data_repo_path = "/opt/hdds/karla6/mivia-audio-events/"
@@ -70,11 +69,11 @@ elif system == "demolap":
     # MODEL PATHS
     # Model retrain with divisive normalization but eliminating the transients at the begining of the sample
     # model_path = repo_path + "experiments/trained_checkpoints/8f654c3751c549fc81d900840ed11829/"
-    # trained_model = f"{model_path}checkpoints/th=1.00.ckpt"
+    # trained_model = f"checkpoints/th=1.00.ckpt"
 
     # Model retrain adding background class, with divisive normalization but eliminating the transients at the begining of the sample
     model_path = repo_path + "experiments/trained_checkpoints/95c3e5eeab79426c89e49f662b102e28/"
-    trained_model = f"{model_path}checkpoints/th=0.90.ckpt"
+    trained_model = f"checkpoints/th=0.70.ckpt"
 
     # AUDIO PATHS
     data_folder = os.path.join(repo_path, f"original_wav_files/{data_config_id}/{partition}/config_{data_config_id}_{partition}.json")
@@ -119,66 +118,78 @@ xylo_config, is_valid, msg = config_from_specification(**spec)
 xylo_config.operation_mode = samna.xyloAudio3.OperationMode.RealTime
 
 # ------------------------------------------------------------------------------------------------------------------------ #
-add_name_tag = "original"
 num_classes = 4
-N_samples = len(partition_data)
-predictions = np.ones(N_samples) * -1
-spike_activity = np.ones((N_samples,num_classes)) * -1
+# We will run the monitor for 8 different cases:
+# Short dataset of SNR 30 with volume 0,-10 y -20 for all the samples
+# Short dataset of SNR 25 with volume 0,-10 y -20 for all the samples
+del partition_data
+name_tags = ["original_snr_25","original_snr_30",
+             "volume_0_snr_25","volume_0_snr_30",
+             "volume_10_snr_25","volume_10_snr_30",
+             "volume_20_snr_25","volume_20_snr_30",
+             ]
 
-for i, data in enumerate(partition_data):
-    test_file = data['path']
-    if system == "demolap" or system == "mac":
-        new_data_path = data['path'].split('rare-sound-detection/')[-1]
-        new_data_path = os.path.join(repo_path,new_data_path)
-        test_file = new_data_path
-    sound_label = data['label']
-    num_label = data['label_idx']
+for add_name_tag in name_tags:
+    # Change audio paths
+    base_audio_path = os.path.join(repo_path, f"original_wav_files/{data_config_id}/")
+    dataset_type_path = os.path.join(base_audio_path, "val_short_dataset/")
+    final_audio_path = os.path.join(dataset_type_path, f"{add_name_tag}/")
+    data_folder = os.path.join(final_audio_path, f"config_{data_config_id}_{partition}.json")
 
-    duration, wave_obj = get_wave_object(test_file)
-    N = int((duration)/model_dt)
-    sim_input_data = np.zeros((N,16))
-    # Create XyloMonitor object
-    xylo_monitor = XyloMonitor(device=board,config=xylo_config, dt=model_dt,
-                            output_mode=output_mode,dn_active=divisive_norm,digital_microphone=True)
-    play_obj = wave_obj.play()        
-    output, _, rec = xylo_monitor.evolve(input_data = sim_input_data,record=False,record_power=record_power)
-    play_obj.wait_done()
-    model_output = np.asarray(output)
-    if i == 0 :
-        vmem_activity = np.zeros((N_samples,330,num_classes))
-    
-    # Perform model predicitons
-    if output_mode == "Spike":
-        spike_sum_per_neuron = np.sum(model_output, axis=0)
-        spike_activity[i,:] = np.sum(model_output, axis=0)
-        predictions[i] = most_active_prediciton(spike_sum_per_neuron, extra_classes = 2)
-        print(f"Sample:{i}, label {num_label}:{sound_label}, output:{spike_sum_per_neuron}")
-    
-    elif output_mode == "Vmem":
-        vmem_activity[i,:,:] = model_output[:330,:]
-        print(f"Sample:{i}, label {num_label}:{sound_label}, max output per neuron:{np.max(model_output, axis = 0)}")
-            
-    del xylo_monitor
+    with open(data_folder) as f:
+        partition_data = json.load(f)
 
-    # Save results
-    if output_mode == "Spike":
-        if add_name_tag:
-            spikes_filename = f"xyloMonitor_spikes_{set_thrs[0]}_{set_thrs[1]}_{set_thrs[2]}_{set_thrs[3]}_{add_name_tag}"
-            pred_filename  = f"xyloMonitor_predictions_{set_thrs[0]}_{set_thrs[1]}_{set_thrs[2]}_{set_thrs[3]}_{add_name_tag}"
-        else:
-            spikes_filename = f"xyloMonitor_spikes_{set_thrs[0]}_{set_thrs[1]}_{set_thrs[2]}_{set_thrs[3]}"
-            pred_filename  = f"xyloMonitor_predictions_{set_thrs[0]}_{set_thrs[1]}_{set_thrs[2]}_{set_thrs[3]}"
-        np.save(os.path.join(results_folder, spikes_filename), spike_activity)
-        np.save(os.path.join(results_folder, pred_filename), predictions)
-    elif output_mode == "Vmem":
+    N_samples = len(partition_data)
+    predictions = np.ones(N_samples) * -1
+    spike_activity = np.ones((N_samples,num_classes)) * -1
+
+    for i, data in enumerate(partition_data):
+        if i > 1:
+            break
+        test_file = data['path']
+        if system == "demolap" or system == "mac":
+            new_data_path = data['path'].split('rare-sound-detection/')[-1]
+            new_data_path = os.path.join(repo_path,new_data_path)
+            test_file = new_data_path
+        sound_label = data['label']
+        num_label = data['label_idx']
+
+        duration, wave_obj = get_wave_object(test_file)
+        N = int((duration)/model_dt)
+        sim_input_data = np.zeros((N,16))
+        # Create XyloMonitor object
+        xylo_monitor = XyloMonitor(device=board,config=xylo_config, dt=model_dt,
+                                output_mode=output_mode,dn_active=divisive_norm,digital_microphone=True)
+        play_obj = wave_obj.play()        
+        output, _, rec = xylo_monitor.evolve(input_data = sim_input_data,record=False,record_power=record_power)
+        play_obj.wait_done()
+        model_output = np.asarray(output)
+        if i == 0 :
+            vmem_activity = np.zeros((N_samples,330,num_classes))
+        
+        # Perform model predicitons
+        if output_mode == "Spike":
+            spike_sum_per_neuron = np.sum(model_output, axis=0)
+            spike_activity[i,:] = np.sum(model_output, axis=0)
+            predictions[i] = most_active_prediciton(spike_sum_per_neuron, extra_classes = 2)
+            print(f"Sample:{i}, label {num_label}:{sound_label}, output:{spike_sum_per_neuron}")
+        
+        elif output_mode == "Vmem":
+            vmem_activity[i,:,:] = model_output[:330,:]
+            print(f"Sample:{i}, label {num_label}:{sound_label}, max output per neuron:{np.max(model_output, axis = 0)}")
+                
+        del xylo_monitor
+
+        # Save results
+        base_name = f"_{set_thrs[0]}_{set_thrs[1]}_{set_thrs[2]}_{set_thrs[3]}_"
+        base_name+=add_name_tag
         if zeros_added:
-            if add_name_tag:
-                vmem_filename = f"xyloMonitor_vmem_{set_thrs[0]}_{set_thrs[1]}_{set_thrs[2]}_{set_thrs[3]}_zeros_added_{add_name_tag}"
-            else:
-                vmem_filename = f"xyloMonitor_vmem_{set_thrs[0]}_{set_thrs[1]}_{set_thrs[2]}_{set_thrs[3]}_zeros_added"
-        else:
-            if add_name_tag:
-                vmem_filename = f"xyloMonitor_vmem_{set_thrs[0]}_{set_thrs[1]}_{set_thrs[2]}_{set_thrs[3]}_{add_name_tag}"
-            else:
-                vmem_filename = f"xyloMonitor_vmem_{set_thrs[0]}_{set_thrs[1]}_{set_thrs[2]}_{set_thrs[3]}"
-        np.save(os.path.join(results_folder, vmem_filename), vmem_activity)
+            base_name+="zeros_added"
+        if output_mode == "Spike":
+            spikes_filename = f"xyloMonitor_spikes" + base_name
+            pred_filename  = f"xyloMonitor_predictions" + base_name
+            np.save(os.path.join(results_folder, spikes_filename), spike_activity)
+            np.save(os.path.join(results_folder, pred_filename), predictions)
+        elif output_mode == "Vmem":
+            vmem_filename = f"xyloMonitor_vmem" + base_name
+            np.save(os.path.join(results_folder, vmem_filename), vmem_activity)
