@@ -5,20 +5,29 @@ sys.path.append("/home/karlaburelo/Repositories/rare-sound-detection/")
 from data_module import RaresoundsDataModule
 from tonic.audio_transforms import FixLength
 from thunder.audio.transforms.basic_transforms import SwapAxes
+from thunder.audio.transforms.to_spike_transform import AFESim3
 
 sample_length = 3
-sampling_freq = 16000
+sampling_freq = 32000
 # partition = 'test'
-partition = 'test'
+partition = 'val'
 
 data = {}
 
+cahce_id = "8d3171790fe2ae84296becd8a7c8d516ba13d330"
+cache_path= "/opt/hdds/karla6/mivia-audio-events/cached_data/afesim3_external/"
 data_folder= "/opt/hdds/karla6/mivia-audio-events/array_data/"
 if not os.path.exists(data_folder):
     os.makedirs(data_folder)
 partition_folder = os.path.join(data_folder, f"{partition}_data")
 if not os.path.exists(partition_folder):
     os.makedirs(partition_folder)
+save_folder = os.path.join(partition_folder, f"{cahce_id}/")
+if not os.path.exists(save_folder):
+    os.makedirs(save_folder)
+
+save_name = f"{save_folder}/array_dat__"
+
 
 params_dataset ={
       "sampling_freq": sampling_freq,
@@ -26,16 +35,23 @@ params_dataset ={
       "percentage_val":0.1
     }
 
+# transform = [
+#     FixLength(length=int(sampling_freq * sample_length), axis=1),
+#     SwapAxes(),
+# ]
+
 transform = [
     FixLength(length=int(sampling_freq * sample_length), axis=1),
-    SwapAxes(),
+    AFESim3(fs=32000.0, spike_gen_mode='divisive_norm', dt=0.009994),
+    SwapAxes(ax1=0, ax2=1),
 ]
 
 dl = RaresoundsDataModule(
     batch_size_train = 15956, batch_size_val = 10000, batch_size_test = 10000,
     params_dataset = params_dataset,
     transform=transform,
-    cache_dataset=False, 
+    cache_dataset=True, 
+    cache_path =cache_path,
     reset_cache=False, 
 )
 dl.setup()
@@ -46,12 +62,8 @@ if partition == 'test':
 elif partition == 'val':
     dataloader = dl.val_dataloader()
 
-data_set_params = dataloader.dataset.config_file
-save_folder = data_set_params.split('/')[-1].split('.json')[0].split('_')[1]
-save_name = f"{save_folder}/array_dat__"
-
 # We set the val and test batch size high so we can have a single batch with all the samples.
-# If your dataset is too big, you would egenrate more than one npy file containing your val/test samples.
+# If your dataset is too big, you would generate more than one npy file containing your val/test samples.
 if len(dataloader) > 1:
     for i in range(len(dataloader)):
         save_path = os.path.join(partition_folder, f"{save_name}_batch_{i}")
