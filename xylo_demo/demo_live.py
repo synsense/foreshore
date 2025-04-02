@@ -2,12 +2,14 @@ import streamlit as st
 from PIL import Image
 import numpy as np
 import os
+import json
 import samna
 from xylosim_utils import load_ckpt_into_backbone
 from rockpool.devices.xylo.syns65302 import config_from_specification, mapper
 from rockpool.devices.xylo.syns65302.xylo_monitor import XyloMonitor
 from rockpool.transform import quantize_methods as q
 from xylo_prediction_utils import most_active_prediciton
+from xylo_live import get_wave_object
 
 class DemoLive():
     def __init__(self, path_to_ckpt, trained_ckpt, record_power):
@@ -23,6 +25,11 @@ class DemoLive():
         spec['threshold_out'] = set_thrs
         self.xylo_config, _, _ = config_from_specification(**spec)
         self.xylo_config.operation_mode = samna.xyloAudio3.OperationMode.RealTime
+    
+    def load_audio_files(self, config):
+        # Read config with audios for the demo
+        with open(config) as f:
+            self.audio_demo_data = json.load(f)
 
     def streamlit(self, duration, board):
         st.title(" Live Rare Sound Detection")
@@ -33,52 +40,57 @@ class DemoLive():
         st.session_state["glass"] = False
         st.session_state["gun"] = False 
         st.session_state["scream"] = False
+        st.session_state["background"] = False
         st.session_state["indecise"] = False
         image_placeholder.image(background_img, use_container_width=True) 
 
         N = int((duration)/self.model_dt)
         self.sim_input_data = np.zeros((N,16))
 
-        while True:
+        for i, data in enumerate(self.audio_demo_data):
+            audio_file = data['path']
+            if system == "demolap" or system == "mac":
+                new_data_path = data['path'].split('rare-sound-detection/')[-1]
+                new_data_path = os.path.join(repo_path,new_data_path)
+                audio_file = new_data_path
             xylo_monitor = XyloMonitor(device=board,config=self.xylo_config, dt=self.model_dt,
-                                       dn_active=True,digital_microphone=True)
+                                       dn_active=True,digital_microphone=True, output_mode = 'Spike')
             # passing input shape to the monitor
-            output, _, rec = xylo_monitor.evolve(input_data = self.sim_input_data,record_power=self.record_power)
+            duration, wave_obj = get_wave_object(audio_file)
+            play_obj = wave_obj.play()    
+            output, _, _ = xylo_monitor.evolve(input_data = self.sim_input_data,record_power=self.record_power)
+            del xylo_monitor
             spike_sum_per_neuron = np.sum(output, axis=0)
+            print(spike_sum_per_neuron)
             pred_label = most_active_prediciton(spike_sum_per_neuron, extra_classes = 2)
             if pred_label == 0:
-                if not st.session_state["glass"]:
-                    st.session_state["background"] = False
-                    st.session_state["glass"] = True  # Store state
-                    status_placeholder.success("glass-break detected! 🐾")
-                    image_placeholder.image(glass_img, use_container_width=True)
+                st.session_state["glass"] = True  # Store state
+                status_placeholder.success("glass-break detected!")
+                image_placeholder.image(glass_img, use_container_width=True)
             elif pred_label == 1:
-                if not st.session_state["gun"]:
-                    st.session_state["background"] = False
-                    st.session_state["gun"] = True  # Store state
-                    status_placeholder.success("gun-shot detected! 🐾")
-                    image_placeholder.image(gun_img, use_container_width=True)
+                st.session_state["gun"] = True  # Store state
+                status_placeholder.success("gun-shot detected!")
+                image_placeholder.image(gun_img, use_container_width=True)
             elif pred_label == 2:
-                if not st.session_state["scream"]:
-                    st.session_state["background"] = False
-                    st.session_state["scream"] = True  # Store state
-                    status_placeholder.success("scream detected! 🐾")
-                    image_placeholder.image(scream_img, use_container_width=True)
-            elif pred_label == 3:
-                if not st.session_state["background"]:
-                    st.session_state["background"] = True  # Store state
-                    status_placeholder.success("no sound detcted")
-                    image_placeholder.image(background_img, use_container_width=True)
-            elif pred_label == 4:
-                if not st.session_state["indecise"]:
-                    st.session_state["background"] = False
-                    st.session_state["indecise"] = True  # Store state
-                    status_placeholder.success("multiple prediction")
-                    image_placeholder.image(wrong_pred_img, use_container_width=True)
+                st.session_state["scream"] = True  # Store state
+                status_placeholder.success("scream detected!")
+                image_placeholder.image(scream_img, use_container_width=True)
+            elif pred_label == 3 or pred_label == 4:
+                st.session_state["background"] = True  # Store state
+                status_placeholder.success("no sound detcted")
+                image_placeholder.image(background_img, use_container_width=True)
+            elif pred_label == 5:
+                st.session_state["indecise"] = True  # Store state
+                status_placeholder.success("multiple prediction")
+                image_placeholder.image(wrong_pred_img, use_container_width=True)
 
-                
-            del xylo_monitor
 
+            st.session_state["glass"] = False
+            st.session_state["gun"] = False 
+            st.session_state["scream"] = False
+            st.session_state["background"] = False
+            st.session_state["indecise"] = False
+            # image_placeholder.image(background_img, use_container_width=True) 
 
 if __name__ == '__main__':
 
@@ -87,18 +99,25 @@ if __name__ == '__main__':
 
     if system == "mac":
         repo_path = "/Users/karla/Repositories/rare-sound-detection/" 
-        model_path = repo_path + "experiments/trained_checkpoints/8f654c3751c549fc81d900840ed11829/"
-        trained_model = f"{model_path}checkpoints/th=1.00.ckpt"
+        # model_path = repo_path + "experiments/trained_checkpoints/ba641d5f5e714a08b4b801d4b1fa919f/"
+        # trained_model = f"checkpoints/th=0.70.ckpt"
 
     elif system == "ubuntu":
         repo_path = "/home/karlaburelo/Repositories/rare-sound-detection/"
-        model_path = repo_path + "experiments/trained_checkpoints/afesim3_external/mlruns/952876130222250560/8f654c3751c549fc81d900840ed11829/"
-        trained_model = "checkpoints/epoch=468-acc_macro=0.9656-th=1.00.ckpt"
+        model_path = repo_path + "experiments/trained_checkpoints/afesim3_external/mlruns/521662576074647399/ba641d5f5e714a08b4b801d4b1fa919f/"
+        trained_model = "checkpoints/epoch=75-acc_macro=1.0000-th=0.70.ckpt"
 
     elif system == "demolap":
         repo_path = "/home/synsense/git/karlita-experimets/rare-sound-detection/"
-        model_path = repo_path + "experiments/trained_checkpoints/8f654c3751c549fc81d900840ed11829/"
-        trained_model = f"{model_path}checkpoints/th=1.00.ckpt"
+        # model_path = repo_path + "experiments/trained_checkpoints/ba641d5f5e714a08b4b801d4b1fa919f/"
+        # trained_model = f"checkpoints/th=0.70.ckpt"
+
+    # RESULTS PATHS
+    folder_tag = "dist_15_cm_audiocompu_63_jabra_94"
+    save_results_path = os.path.join(repo_path, "experiments/validated_results/xyloHdk")
+    unique_exp_name = model_path.split('/')[-2]       
+    save_results_path = os.path.join(save_results_path,unique_exp_name)
+    results_folder = os.path.join(save_results_path,folder_tag)
 
     # CLASS IMAGES
     glass_img = Image.open(os.path.join(repo_path, "imgs/glass.jpg"))
@@ -106,6 +125,11 @@ if __name__ == '__main__':
     scream_img = Image.open(os.path.join(repo_path, "imgs/scream.jpg"))
     background_img = Image.open(os.path.join(repo_path, "imgs/background.jpg"))
     wrong_pred_img = Image.open(os.path.join(repo_path, "imgs/wrong_pred.jpg"))
+
+    # DEMO AUDIO PATHS
+    audio_paths = os.path.join(results_folder, "audios/")
+    audio_config_name = "correct_val_thr_300_150_550_600.json"
+    audio_config_path = os.path.join(audio_paths, audio_config_name)
     
     # Load model
     demo_object = DemoLive(path_to_ckpt = model_path,
@@ -113,8 +137,11 @@ if __name__ == '__main__':
                            record_power=False)
     
     # Give the model the output thresholds 
-    set_thrs = [320,165,175]
+    set_thrs = [300,150,550,600]
     demo_object.load_model(set_thrs)
+
+    # Load audios
+    demo_object.load_audio_files(audio_config_path)
 
     # Read board
     board = samna.device.open_device("XyloAudio3TestBoard")
