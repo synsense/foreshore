@@ -133,16 +133,19 @@ xylo_config.operation_mode = samna.xyloAudio3.OperationMode.RealTime
 
 # ------------------------------------------------------------------------------------------------------------------------ #
 num_classes = 4
-add_name_tag = 'original'
-# for add_name_tag in name_tags:
-#     # Change audio paths
-#     base_audio_path = os.path.join(repo_path, f"original_wav_files/{data_config_id}/")
-#     dataset_type_path = os.path.join(base_audio_path, "val_short_dataset/")
-#     final_audio_path = os.path.join(dataset_type_path, f"{add_name_tag}/")
-#     data_folder = os.path.join(final_audio_path, f"config_{data_config_id}_{partition}.json")
+volume_parameter = 0
+add_name_tag = f"volume_{abs(volume_parameter)}"
 
-#     with open(data_folder) as f:
-#         partition_data = json.load(f)
+# ==================================== #
+# CHANGE AUDIO PATHS
+del partition_data
+audio_files_path = os.path.join(repo_path, f"original_wav_files/{data_config_id}/{partition}/{add_name_tag}")
+# audio_files_path = os.path.join(data_repo_path, f"modified_volume_data/{data_config_id}/{partition}/{add_name_tag}")
+config_name = f"config_{data_config_id}_{partition}_volume_{abs(volume_parameter)}.json"
+
+with open(os.path.join(audio_files_path,config_name)) as f:
+        partition_data = json.load(f)
+# ==================================== #
 
 N_samples = len(partition_data)
 predictions = np.ones(N_samples) * -1
@@ -151,8 +154,9 @@ spike_activity = np.ones((N_samples,num_classes)) * -1
 for i, data in enumerate(partition_data):
     test_file = data['path']
     if system == "demolap" or system == "mac":
-        new_data_path = data['path'].split('rare-sound-detection/')[-1]
-        new_data_path = os.path.join(repo_path,new_data_path)
+        audio_name = test_file.split(f"{add_name_tag}/")[-1].split('.wav')[0]
+        new_audio_name = audio_name + f"_db0=-{abs(volume_parameter)}.wav"
+        new_data_path = os.path.join(audio_files_path,new_audio_name)
         test_file = new_data_path
     sound_label = data['label']
     num_label = data['label_idx']
