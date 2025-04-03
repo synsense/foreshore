@@ -125,7 +125,7 @@ if __name__ == '__main__':
 
 
     # RESULTS PATHS
-    folder_tag = "dist_15_cm_audiocompu_63_jabra_94"
+    folder_tag = "dist_15_cm_audiocompu_87_vol_5"
     save_results_path = os.path.join(repo_path, "experiments/validated_results/xyloHdk")
     unique_exp_name = model_path.split('/')[-2]       
     save_results_path = os.path.join(save_results_path,unique_exp_name)
@@ -140,7 +140,7 @@ if __name__ == '__main__':
 
     # DEMO AUDIO PATHS
     audio_config_path = os.path.join(results_folder, "audios/")
-    audio_config_name = "correct_val_thr_300_150_550_600.json"
+    audio_config_name = "correct_val_thr_300_150_400_500.json"
     audio_config_path = os.path.join(audio_config_path, audio_config_name)
     
     # Load model
