@@ -50,8 +50,8 @@ class DemoLive():
         for i, data in enumerate(self.audio_demo_data):
             audio_file = data['path']
             if system == "demolap" or system == "mac":
-                new_data_path = data['path'].split('rare-sound-detection/')[-1]
-                new_data_path = os.path.join(repo_path,new_data_path)
+                new_data_path = data['path'].split('/')[-1]
+                new_data_path = os.path.join(audio_paths,new_data_path)
                 audio_file = new_data_path
             xylo_monitor = XyloMonitor(device=board,config=self.xylo_config, dt=self.model_dt,
                                        dn_active=True,digital_microphone=True, output_mode = 'Spike')
@@ -61,7 +61,7 @@ class DemoLive():
             output, _, _ = xylo_monitor.evolve(input_data = self.sim_input_data,record_power=self.record_power)
             del xylo_monitor
             spike_sum_per_neuron = np.sum(output, axis=0)
-            print(spike_sum_per_neuron)
+            print(i, spike_sum_per_neuron)
             pred_label = most_active_prediciton(spike_sum_per_neuron, extra_classes = 2)
             if pred_label == 0:
                 st.session_state["glass"] = True  # Store state
@@ -95,22 +95,34 @@ class DemoLive():
 if __name__ == '__main__':
 
     # SYSTEM PATHS
-    system = "ubuntu" #ubuntu or mac or demolap
+    system = "demolap" #ubuntu or mac or demolap
+    partition = 'val'
+    data_config_id = "e629ae9704ff377e96ffa1e86431c56f06297e9d"
 
     if system == "mac":
         repo_path = "/Users/karla/Repositories/rare-sound-detection/" 
         # model_path = repo_path + "experiments/trained_checkpoints/ba641d5f5e714a08b4b801d4b1fa919f/"
         # trained_model = f"checkpoints/th=0.70.ckpt"
 
+        # AUDIO PATHS
+        audio_paths = os.path.join(repo_path, f"original_wav_files/{data_config_id}/{partition}/")
+
     elif system == "ubuntu":
         repo_path = "/home/karlaburelo/Repositories/rare-sound-detection/"
-        model_path = repo_path + "experiments/trained_checkpoints/afesim3_external/mlruns/521662576074647399/ba641d5f5e714a08b4b801d4b1fa919f/"
-        trained_model = "checkpoints/epoch=75-acc_macro=1.0000-th=0.70.ckpt"
+        # model_path = repo_path + "experiments/trained_checkpoints/afesim3_external/mlruns/521662576074647399/ba641d5f5e714a08b4b801d4b1fa919f/"
+        # trained_model = "checkpoints/epoch=75-acc_macro=1.0000-th=0.70.ckpt"
+        
+        # AUDIO PATHS
+        audio_paths = "/opt/hdds/karla6/mivia-audio-events/"
 
     elif system == "demolap":
         repo_path = "/home/synsense/git/karlita-experimets/rare-sound-detection/"
-        # model_path = repo_path + "experiments/trained_checkpoints/ba641d5f5e714a08b4b801d4b1fa919f/"
-        # trained_model = f"checkpoints/th=0.70.ckpt"
+        model_path = repo_path + "experiments/trained_checkpoints/ba641d5f5e714a08b4b801d4b1fa919f/"
+        trained_model = f"checkpoints/th=0.70.ckpt"
+
+        # AUDIO PATHS
+        audio_paths = os.path.join(repo_path, f"original_wav_files/{data_config_id}/{partition}/")
+
 
     # RESULTS PATHS
     folder_tag = "dist_15_cm_audiocompu_63_jabra_94"
@@ -127,9 +139,9 @@ if __name__ == '__main__':
     wrong_pred_img = Image.open(os.path.join(repo_path, "imgs/wrong_pred.jpg"))
 
     # DEMO AUDIO PATHS
-    audio_paths = os.path.join(results_folder, "audios/")
+    audio_config_path = os.path.join(results_folder, "audios/")
     audio_config_name = "correct_val_thr_300_150_550_600.json"
-    audio_config_path = os.path.join(audio_paths, audio_config_name)
+    audio_config_path = os.path.join(audio_config_path, audio_config_name)
     
     # Load model
     demo_object = DemoLive(path_to_ckpt = model_path,
