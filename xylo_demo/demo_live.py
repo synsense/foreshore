@@ -209,7 +209,7 @@ class DemoLive():
 if __name__ == '__main__':
 
     # SYSTEM PATHS
-    system = "ubuntu"  #ubuntu or mac or demolap
+    system = "demolap"  #ubuntu or mac or demolap
     partition = 'val'
     data_config_id = "e629ae9704ff377e96ffa1e86431c56f06297e9d"
 
@@ -237,22 +237,22 @@ if __name__ == '__main__':
         audio_paths = os.path.join(repo_path, f"original_wav_files/{data_config_id}/{partition}/")
 
     # RESULTS PATHS
-    folder_tag = "dist_15_cm_audiocompu_87_vol_5"
+    folder_tag = "dist_15_cm_audiocompu_100_vol_8"
     save_results_path = os.path.join(repo_path, "experiments/validated_results/xyloHdk")
     unique_exp_name = model_path.split('/')[-2]       
     save_results_path = os.path.join(save_results_path, unique_exp_name)
     results_folder = os.path.join(save_results_path, folder_tag)
 
     # CLASS IMAGES
-    glass_img = Image.open(os.path.join(repo_path, "imgs/glass.jpg"))
-    gun_img = Image.open(os.path.join(repo_path, "imgs/gun.jpg"))
-    scream_img = Image.open(os.path.join(repo_path, "imgs/scream.jpg"))
-    background_img = Image.open(os.path.join(repo_path, "imgs/background.jpg"))
+    glass_img = Image.open(os.path.join(repo_path, "imgs/glass_break_demo.jpeg"))
+    gun_img = Image.open(os.path.join(repo_path, "imgs/gun_demo.png"))
+    scream_img = Image.open(os.path.join(repo_path, "imgs/scream_demo.jpeg"))
+    background_img = Image.open(os.path.join(repo_path, "imgs/background_demo.jpeg"))
     wrong_pred_img = Image.open(os.path.join(repo_path, "imgs/wrong_pred.jpg"))
 
     # DEMO AUDIO PATHS
     audio_config_path = os.path.join(results_folder, "audios/")
-    audio_config_name = "correct_val_thr_300_150_400_500.json"
+    audio_config_name = "correct_val_dist_15_cm_audiocompu_100_vol_8_thr_359_180_413_600_volume_0_spikes.json"
     audio_config_path = os.path.join(audio_config_path, audio_config_name)
     
     # Load model
@@ -261,7 +261,7 @@ if __name__ == '__main__':
                            record_power=False)
     
     # Give the model the output thresholds 
-    set_thrs = [300, 150, 550, 600]
+    set_thrs = [359, 180, 413, 600]
     demo_object.load_model(set_thrs)
     
     # Load audios
