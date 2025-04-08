@@ -34,12 +34,6 @@ if system == "mac":
     # model_path = repo_path + "experiments/trained_checkpoints/mlruns/ba641d5f5e714a08b4b801d4b1fa919f/"
     # trained_model = "checkpoints/th=0.70.ckpt"
 
-    # AUDIO PATHS
-    data_folder = os.path.join(repo_path, f"original_wav_files/{data_config_id}/{partition}/config_{data_config_id}_{partition}.json")
-
-    with open(data_folder) as f:
-        partition_data = json.load(f)
-
 elif system == "ubuntu":
     repo_path = "/home/karlaburelo/Repositories/rare-sound-detection/"
 
@@ -55,23 +49,6 @@ elif system == "ubuntu":
     # Model train with backgorund and only high SNR samples
     # model_path = repo_path + "experiments/trained_checkpoints/afesim3_external/mlruns/521662576074647399/ba641d5f5e714a08b4b801d4b1fa919f/"
     # trained_model = "checkpoints/epoch=75-acc_macro=1.0000-th=0.70.ckpt"
-
-    # AUDIO PATHS
-    data_repo_path = "/opt/hdds/karla6/mivia-audio-events/"
-    if partition == "train" or partition == "val":
-        data_json_config = os.path.join(data_repo_path, f"config_{data_config_id}_train_val.json")
-    elif partition == "test":
-        data_json_config = os.path.join(data_repo_path, f"config_{data_config_id}_test.json")
-    
-    with open(data_json_config) as f:
-        config = json.load(f)
-
-    if partition == "train":
-        partition_data = config['train']
-    elif partition == "val":
-        partition_data = config['validation']
-    elif partition == "test":
-        partition_data = config['test']
 
 elif system == "demolap":
     repo_path = "/home/synsense/git/karlita-experimets/rare-sound-detection/"
@@ -89,13 +66,18 @@ elif system == "demolap":
     model_path = repo_path + "experiments/trained_checkpoints/ba641d5f5e714a08b4b801d4b1fa919f/"
     trained_model = "checkpoints/th=0.70.ckpt"
 
-    # AUDIO PATHS
-    data_folder = os.path.join(repo_path, f"original_wav_files/{data_config_id}/{partition}/original/config_{data_config_id}_{partition}.json")
+# ============================================================================== #
+# AUDIO PATHS
+volume_parameter = 0
+add_name_tag = f"volume_{abs(volume_parameter)}"
+audio_files_path = os.path.join(repo_path, f"original_wav_files/{data_config_id}/{partition}/{add_name_tag}")
+# audio_files_path = os.path.join(data_repo_path, f"modified_volume_data/{data_config_id}/{partition}/{add_name_tag}")
+config_name = f"config_{data_config_id}_{partition}_volume_{abs(volume_parameter)}.json"
 
-    with open(data_folder) as f:
+with open(os.path.join(audio_files_path,config_name)) as f:
         partition_data = json.load(f)
 
-# ================================================================================================================================ #
+# ============================================================================== #
 # SAVE PATHS
 save_results_path = os.path.join(repo_path, "experiments/validated_results/xyloHdk")
 unique_exp_name = model_path.split('/')[-2]       
@@ -110,11 +92,8 @@ results_folder = os.path.join(save_results_path,folder_tag)
 if not os.path.exists(results_folder):
     os.mkdir(results_folder)
 
-# Xylo Monitor arguments
-divisive_norm = True
-record_power = False
-output_mode = "Spike" #Vmem or Spike
-
+# ============================================================================== #
+# MODEL LOAD ADN CONFIGURATION
 # Load model
 model, model_dt = load_ckpt_into_backbone(model_path, trained_model, reset_json=False)
 # xylo_config, set_thrs = get_trained_model_config(model=model,thr_out=None, return_th = True)
@@ -131,21 +110,13 @@ spec['threshold_out'] = set_thrs
 xylo_config, is_valid, msg = config_from_specification(**spec)
 xylo_config.operation_mode = samna.xyloAudio3.OperationMode.RealTime
 
-# ------------------------------------------------------------------------------------------------------------------------ #
+
+# ============================================================================== #
+# XYLO MONITOR CONFIGURATION
+divisive_norm = True
+record_power = False
+output_mode = "Spike" #Vmem or Spike
 num_classes = 4
-volume_parameter = 0
-add_name_tag = f"volume_{abs(volume_parameter)}"
-
-# ==================================== #
-# CHANGE AUDIO PATHS
-del partition_data
-audio_files_path = os.path.join(repo_path, f"original_wav_files/{data_config_id}/{partition}/{add_name_tag}")
-# audio_files_path = os.path.join(data_repo_path, f"modified_volume_data/{data_config_id}/{partition}/{add_name_tag}")
-config_name = f"config_{data_config_id}_{partition}_volume_{abs(volume_parameter)}.json"
-
-with open(os.path.join(audio_files_path,config_name)) as f:
-        partition_data = json.load(f)
-# ==================================== #
 
 N_samples = len(partition_data)
 predictions = np.ones(N_samples) * -1
@@ -153,6 +124,7 @@ spike_activity = np.ones((N_samples,num_classes)) * -1
 
 for i, data in enumerate(partition_data):
     test_file = data['path']
+    # We need to rewrite the paths
     if system == "demolap" or system == "mac":
         audio_name = test_file.split(f"{add_name_tag}/")[-1]
         new_data_path = os.path.join(audio_files_path,audio_name)
