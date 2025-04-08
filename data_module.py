@@ -136,7 +136,7 @@ class RaresoundsDataModule(pl.LightningDataModule):
         )
 
         # - Cache ID: create cache id based on the parameters used in the dataset
-        not_cacheing_params = ['partition','config_str','config_file','filenames','labels','nr_files','snrs','noise_map','label_map']
+        not_cacheing_params = ['partition','config_str','config_file','filenames','labels','snr_per_sample','nr_files','noise_map','label_map']
         self.cache_id = create_config_str(params_dict = dataset.__dict__, not_cacheing_params = not_cacheing_params,cache_path = self.cache_path)
 
         sample_weights = (
