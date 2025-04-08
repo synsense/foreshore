@@ -12,7 +12,7 @@ from xylo_prediction_utils import most_active_prediciton
 board = samna.device.open_device("XyloAudio3TestBoard")
 # ------------------------------------------------------------------ #
 # SYSTEM PATHS
-system = "demolap" #ubuntu or mac or demolap
+system = "ubuntu" #ubuntu or mac or demolap
 partition = 'val'
 # data_config_id = "28616bf33829798b84af3d20f3a8d2837e30c6ea"
 # data_config_id = "8fa3e5fb1f07ac5db0fc38c1ecf9b4d1ad926d7c"
@@ -34,6 +34,9 @@ if system == "mac":
     # model_path = repo_path + "experiments/trained_checkpoints/mlruns/ba641d5f5e714a08b4b801d4b1fa919f/"
     # trained_model = "checkpoints/th=0.70.ckpt"
 
+    # BASE AUDIO PATH
+    data_repo_path = os.path.join(repo_path, f"original_wav_files")
+
 elif system == "ubuntu":
     repo_path = "/home/karlaburelo/Repositories/rare-sound-detection/"
 
@@ -47,8 +50,11 @@ elif system == "ubuntu":
     # trained_model = "checkpoints/epoch=260-acc_macro=0.9534-th=0.70.ckpt"
 
     # Model train with backgorund and only high SNR samples
-    # model_path = repo_path + "experiments/trained_checkpoints/afesim3_external/mlruns/521662576074647399/ba641d5f5e714a08b4b801d4b1fa919f/"
-    # trained_model = "checkpoints/epoch=75-acc_macro=1.0000-th=0.70.ckpt"
+    model_path = repo_path + "experiments/trained_checkpoints/afesim3_external/mlruns/521662576074647399/ba641d5f5e714a08b4b801d4b1fa919f/"
+    trained_model = "checkpoints/epoch=75-acc_macro=1.0000-th=0.70.ckpt"
+
+    # BASE AUDIO PATH
+    data_repo_path = "/opt/hdds/karla6/mivia-audio-events/"
 
 elif system == "demolap":
     repo_path = "/home/synsense/git/karlita-experimets/rare-sound-detection/"
@@ -66,12 +72,16 @@ elif system == "demolap":
     model_path = repo_path + "experiments/trained_checkpoints/ba641d5f5e714a08b4b801d4b1fa919f/"
     trained_model = "checkpoints/th=0.70.ckpt"
 
+    # BASE AUDIO PATH
+    data_repo_path = os.path.join(repo_path, f"original_wav_files")
+
 # ============================================================================== #
 # AUDIO PATHS
 volume_parameter = 0
 add_name_tag = f"volume_{abs(volume_parameter)}"
-audio_files_path = os.path.join(repo_path, f"original_wav_files/{data_config_id}/{partition}/{add_name_tag}")
-# audio_files_path = os.path.join(data_repo_path, f"modified_volume_data/{data_config_id}/{partition}/{add_name_tag}")
+
+# audio_files_path = os.path.join(data_repo_path, f"{data_config_id}/{partition}/{add_name_tag}")
+audio_files_path = os.path.join(data_repo_path, f"modified_volume_data/{data_config_id}/{partition}/{add_name_tag}")
 config_name = f"config_{data_config_id}_{partition}_volume_{abs(volume_parameter)}.json"
 
 with open(os.path.join(audio_files_path,config_name)) as f:
