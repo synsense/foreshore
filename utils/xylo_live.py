@@ -5,7 +5,7 @@ from scipy.io import wavfile
 import numpy as np
 import simpleaudio as sa
 
-from xylo_demo.xylosim_utils import load_ckpt_into_backbone
+from xylosim_utils import load_ckpt_into_backbone
 import rockpool.devices.xylo.syns65302 as x
 from rockpool.devices.xylo.syns65302 import config_from_specification
 from rockpool.transform import quantize_methods as q
