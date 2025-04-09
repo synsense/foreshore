@@ -6,32 +6,9 @@ import matplotlib.pyplot as plt
 from scipy.io import wavfile
 import numpy as np
 import simpleaudio as sa
+from utils.xylo_live import get_wave_object
 
 # ------------------------------------------------------------------ #
-def get_wave_object(test_file): 
-        sample_rate, data = wavfile.read(test_file)
-        duration = int(len(data)/sample_rate) # in seconds
-        n = data.ndim
-        if data.dtype == np.int8:
-            bytes_per_sample = 1
-        elif data.dtype == np.int16:
-            bytes_per_sample = 2
-        elif data.dtype == np.int32:
-            bytes_per_sample = 4     
-        elif data.dtype == np.float32:
-            bytes_per_sample = 4   
-        else:
-            raise ValueError("recorded audio should have 1 or 2 bytes per sample!")
-
-        wave_obj = sa.WaveObject(
-            audio_data= data,
-            num_channels=data.ndim,
-            bytes_per_sample=bytes_per_sample,
-            sample_rate=sample_rate
-        )  
-
-        return duration,wave_obj   
-
 def get_config(mode, tr_wrap):
     xylo_config = samna.xyloAudio3.configuration.XyloConfiguration()
     xylo_config.operation_mode = mode
