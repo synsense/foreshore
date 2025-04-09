@@ -2,10 +2,10 @@ import numpy as np
 import sys
 import os
 import samna
-# repo_path = "/home/karlaburelo/Repositories/rare-sound-detection/"
+repo_path = "/home/karlaburelo/Repositories/rare-sound-detection/"
 # repo_path = "/Users/karla/Repositories/rare-sound-detection/"
 sys.path.append(repo_path)
-from rockpool.devices.xylo.syns65302 import XyloSim, XyloSamna, config_from_specification, mapper
+from rockpool.devices.xylo.syns65302 import XyloSim, config_from_specification, mapper #XyloSamna, 
 from rockpool.transform import quantize_methods as q
 from xylohdk_utils import find_xylo
 from xylosim_utils import load_ckpt_into_backbone, load_data_from_checkpoint
@@ -33,10 +33,16 @@ record_states = False
 # trained_model = "checkpoints/th=1.00.ckpt"
 
 # Model retrain for 13 ch with 16 channels as input, with divisive normalization and eliminating the transients at the begining of the sample
-model_path = repo_path + "experiments/trained_checkpoints/afesim3_external/mlruns/952876130222250560/3c91b224580349f19b2eea18965a2d6c/"
-trained_model = "checkpoints/epoch=356-acc_macro=0.9718-th=0.90.ckpt"
+# model_path = repo_path + "experiments/trained_checkpoints/afesim3_external/mlruns/952876130222250560/3c91b224580349f19b2eea18965a2d6c/"
+# trained_model = "checkpoints/epoch=356-acc_macro=0.9718-th=0.90.ckpt"
 # model_path = repo_path + "experiments/trained_results/3c91b224580349f19b2eea18965a2d6c/"
 # trained_model = "checkpoints/th=0.90.ckpt"
+
+# Model retrain adding background class, with divisive normalization but eliminating the transients at the begining of the sample
+model_path = repo_path + "experiments/trained_checkpoints/afesim3_external/mlruns/521662576074647399/9cccd8e353df48d9993a481cb41ebdc7/"
+trained_model = "checkpoints/epoch=260-acc_macro=0.9534-th=0.70.ckpt"
+# model_path = repo_path + "experiments/trained_checkpoints/95c3e5eeab79426c89e49f662b102e28/"
+# trained_model = f"checkpoints/th=0.70.ckpt"
 partition = 'val'
 
 # ------------------------------------------- Save result paths ------------------------------------------- #
