@@ -11,7 +11,7 @@ from utils.model_validation_utils import load_ckpt_into_backbone
 from rockpool.devices.xylo.syns65302 import config_from_specification, mapper
 from rockpool.devices.xylo.syns65302.xylo_monitor import XyloMonitor
 from rockpool.transform import quantize_methods as q
-from utils.xylo_prediction_utils import most_active_prediciton
+from utils.model_validation_utils import most_active_prediciton
 from utils.audio_test_utils import get_wave_object
 
 class DemoLive():
