@@ -4,10 +4,22 @@ from scipy.io import wavfile
 import samna
 import numpy as np
 import os
+from utils.xylo_live import get_wave_object
 
 # repo_path = "/home/karlaburelo/Repositories/rare-sound-detection/"
 # repo_path = "/Users/karla/Repositories/rare-sound-detection/"
 
+# ------------------------------------------------------------------------------------------------------ #
+def return_afe_output(device,dt_s, divisive_norm, audio_input_file, direct_data = None):
+    duration, wave_obj = get_wave_object(audio_input_file, direct_data)
+    num_time_steps = int(duration/dt_s)
+    afe = AFESamna(device=device, config=None, dt = dt_s, divisive_norm=divisive_norm)    
+    play_obj = wave_obj.play()
+    audio_events, _, _ = afe.evolve(np.zeros([0, num_time_steps, 0]), record=True)
+    play_obj.wait_done()
+    del afe
+
+    return audio_events
 # ------------------------------------------- Test parameters ------------------------------------------- #
 # Select if you are testing:
 # AFESamna: send input audio directly to xylohdk and record the AFE output
@@ -98,27 +110,20 @@ if test_type ==  "AFESamna":
         # Load input data
         # ------------------------ #  
         sample_rate, data = wavfile.read(input_data_path)
-        record_duration = int(data.shape[0]/sample_rate)
-
+        
         # Add silence period
         # ------------------------ #
         if add_silence:
             silence_period = np.zeros(sample_rate)
             data = np.concatenate((silence_period.astype(np.int16),data))
 
-        # Get bytes per sample
-        # ------------------------ #
-        bytes_per_sample = get_bytes_per_sample(data)
-
         # Test AFESamna
         # ------------------------ #
-        auto_spikes = return_afe_output(data=data,
-                                        device=board,
+        auto_spikes = return_afe_output(device=board,
                                         dt_s=dt_s,
-                                        bytes_per_sample=bytes_per_sample,
-                                        sample_rate=sample_rate,
                                         divisive_norm=True,
-                                        duration=record_duration)
+                                        audio_input_file=None, 
+                                        direct_data=data)
         
         auto_spikes = np.asarray(auto_spikes)
         np.save(output_data_path, auto_spikes)
@@ -135,13 +140,12 @@ if test_type ==  "AFESamna":
         
             # Load input data
             # ------------------------ #  
-            audio_fs, data = wavfile.read(input_data_path)
-            record_duration = int(data.shape[0]/audio_fs)
+            sample_rate, data = wavfile.read(input_data_path)
 
             # Add silence period
             # ------------------------ #
             if add_silence:
-                silence_period = np.zeros(audio_fs)
+                silence_period = np.zeros(sample_rate)
                 data = np.concatenate((silence_period.astype(np.int16),data))
 
             # Get bytes per sample
@@ -150,13 +154,11 @@ if test_type ==  "AFESamna":
 
             # Test AFESamna
             # ------------------------ #
-            auto_spikes = return_afe_output(data=data,
-                                            device=board,
-                                            dt_s=dt_s,
-                                            bytes_per_sample=bytes_per_sample,
-                                            sample_rate=audio_fs,
-                                            divisive_norm=True,
-                                            duration=record_duration)
+            auto_spikes = return_afe_output(device=board,
+                                        dt_s=dt_s,
+                                        divisive_norm=True,
+                                        audio_input_file=None, 
+                                        direct_data=data)
             
             auto_spikes = np.asarray(auto_spikes)
             output_data_path = os.path.join(test_folder_out,results_filename)
