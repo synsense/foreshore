@@ -7,8 +7,8 @@ import samna
 # sys.path.append(repo_path)
 from rockpool.devices.xylo.syns65302 import XyloSim, XyloSamna, config_from_specification, mapper
 from rockpool.transform import quantize_methods as q
-from xylohdk_utils import find_xylo
-from xylosim_utils import load_ckpt_into_backbone, load_data_from_checkpoint
+from utils.xylohdk_utils import find_xylo
+from utils.model_validation_utils import load_ckpt_into_backbone, load_data_from_checkpoint
 
 # ------------------------------------------- Test parameters ------------------------------------------- #
 # Select if you are testing:
