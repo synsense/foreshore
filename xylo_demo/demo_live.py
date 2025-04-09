@@ -7,7 +7,7 @@ import samna
 import time
 import threading
 import queue
-from utils.xylosim_utils import load_ckpt_into_backbone
+from utils.model_validation_utils import load_ckpt_into_backbone
 from rockpool.devices.xylo.syns65302 import config_from_specification, mapper
 from rockpool.devices.xylo.syns65302.xylo_monitor import XyloMonitor
 from rockpool.transform import quantize_methods as q
