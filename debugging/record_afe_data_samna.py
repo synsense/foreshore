@@ -6,7 +6,7 @@ import matplotlib.pyplot as plt
 from scipy.io import wavfile
 import numpy as np
 import simpleaudio as sa
-from utils.xylo_live import get_wave_object
+from utils.audio_test_utils import get_wave_object
 
 # ------------------------------------------------------------------ #
 def get_config(mode, tr_wrap):

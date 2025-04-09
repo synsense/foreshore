@@ -48,7 +48,7 @@ elif system == "ubuntu":
     elif partition == "test":
         partition_data = config['test']
 
-from utils.xylo_live import get_wave_object
+from utils.audio_test_utils import get_wave_object
 # ------------------------------------------------------------------------------------------------------------------------ #
 save_afe_results_path = os.path.join(repo_path,f"AFE_samna/AFE_recordings/{data_config_id}/")
 experiment_name = 'distance_15cm_70_82_jabra'

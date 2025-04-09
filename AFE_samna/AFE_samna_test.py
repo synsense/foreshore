@@ -4,7 +4,7 @@ from scipy.io import wavfile
 import samna
 import numpy as np
 import os
-from utils.xylo_live import get_wave_object
+from utils.audio_test_utils import get_wave_object
 
 # repo_path = "/home/karlaburelo/Repositories/rare-sound-detection/"
 # repo_path = "/Users/karla/Repositories/rare-sound-detection/"

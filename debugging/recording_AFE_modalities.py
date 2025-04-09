@@ -2,7 +2,7 @@ import samna
 import os
 from scipy.io import wavfile
 import numpy as np
-from utils.xylo_live import get_wave_object
+from utils.audio_test_utils import get_wave_object
 from rockpool.devices.xylo.syns65302 import AFESimExternal, AFESimPDM, AFESamna, AFESamnaPDM
 
 board = samna.device.open_device("XyloAudio3TestBoard")

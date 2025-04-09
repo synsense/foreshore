@@ -12,7 +12,7 @@ from rockpool.devices.xylo.syns65302 import config_from_specification, mapper
 from rockpool.devices.xylo.syns65302.xylo_monitor import XyloMonitor
 from rockpool.transform import quantize_methods as q
 from utils.xylo_prediction_utils import most_active_prediciton
-from utils.xylo_live import get_wave_object
+from utils.audio_test_utils import get_wave_object
 
 class DemoLive():
     def __init__(self, path_to_ckpt, trained_ckpt, record_power):

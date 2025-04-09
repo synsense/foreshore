@@ -5,7 +5,7 @@ import numpy as np
 import json
 from utils.model_validation_utils import load_ckpt_into_backbone
 from rockpool.devices.xylo.syns65302.xylo_monitor import XyloMonitor
-from utils.xylo_live import get_wave_object
+from utils.audio_test_utils import get_wave_object
 from rockpool.devices.xylo.syns65302 import config_from_specification, mapper
 from rockpool.transform import quantize_methods as q
 
