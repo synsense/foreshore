@@ -110,7 +110,7 @@ if test_type ==  "AFESamna":
         # Load input data
         # ------------------------ #  
         sample_rate, data = wavfile.read(input_data_path)
-        
+
         # Add silence period
         # ------------------------ #
         if add_silence:
@@ -147,10 +147,6 @@ if test_type ==  "AFESamna":
             if add_silence:
                 silence_period = np.zeros(sample_rate)
                 data = np.concatenate((silence_period.astype(np.int16),data))
-
-            # Get bytes per sample
-            # ------------------------ #
-            bytes_per_sample = get_bytes_per_sample(data)
 
             # Test AFESamna
             # ------------------------ #
