@@ -1,5 +1,5 @@
 from chirp_gen import ChirpGen
-from audio_test_utils import *
+from utils.audio_test_utils import *
 from scipy.io import wavfile
 import samna
 import numpy as np
