@@ -2,7 +2,7 @@ import numpy as np
 import sys
 import os
 sys.path.append("/home/karlaburelo/Repositories/rare-sound-detection/")
-from data_module import RaresoundsDataModule
+from training_testing.data_module import RaresoundsDataModule
 from tonic.audio_transforms import FixLength
 from thunder.audio.transforms.basic_transforms import SwapAxes
 from thunder.audio.transforms.to_spike_transform import AFESim3
