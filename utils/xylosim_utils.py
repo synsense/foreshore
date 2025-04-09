@@ -33,20 +33,6 @@ def get_json_ckpt(state_dict,replace_with_liftorch):
     for k in state_dict.keys():
         new_json[k.split('model.')[1]] =  state_dict[k]
            
-    # NOTE: If you have a checkpoint from a Synnet model trained before August 2024, you need to replace the name of the layers
-    # using the commented code below. Otherwise you will have a mistmatch of the names between the new-generated-model dictionart
-    # and the saved checkpoint 
-    '''    
-    temp_conversion = {'0_LinearTorch':'0_linear', '1_LIFTorch':'0_neurons','3_LinearTorch':'1_linear', '4_LIFTorch':'1_neurons', 
-                       '6_LinearTorch':'2_linear', '7_LIFTorch':'2_neurons',  '9_LinearTorch':'out_linear', '10_LIFTorch':'out_neurons'}
-    updated_dict = {}
-    for k__ in temp_conversion.keys():
-        for k in new_json.keys():
-            if (k__) in k:
-                k_ = k.replace(k__, temp_conversion[k__])
-                updated_dict[k_] = new_json[k]
-    return updated_dict
-    '''
     return new_json
 
 def load_ckpt_into_backbone(path_to_ckpt:str,ckpt:str,reset_json:bool=False): 
@@ -179,29 +165,25 @@ def load_data_from_checkpoint(path_to_ckpt:str, partition, batch_size, save_path
 
     return data
 
-
-def XyloSim_inference(data: torch.tensor, model, recording = False, output_mode = 'spikes'):
-    """
-        runs the inference on XyloSim model with given test data
-    Args:
-        data (torch.tensor): test data batch 
-        model: XyloSim model to be tested 
-
-    Returns:
-        torch.tensor: prediction of the xylosim model for all test samples
-        torch.tensor: output spikes of the xylosim model for all test samples
-
-
-    """
-    preds, all_spks = [], []
-    with torch.no_grad():
-        for i in range(np.shape(data)[0]):
-            model.reset_state()
-            input = data[i, :,:].numpy().astype(int)
-            spks, state, rec  = model(input.clip(0, 15), record=recording, output_mode=  output_mode)
-            pred = int(spks.sum() > 0)
-            preds.append(pred)
-            all_spks.append(spks)
-    return torch.tensor(preds), torch.tensor(all_spks)
-
-
+def most_active_prediciton(spike_sum_per_neuron, extra_classes = 2):
+    num_classes = spike_sum_per_neuron.shape[0]
+    new_spike_sum_per_neuron = np.copy(spike_sum_per_neuron)
+    # If no neuron spike, predict an extra class that indicates no neuron spike.
+    # Here we define it as +1 from the number of classes. For example, if you have classe
+    # 0, 1 ,and 2. When no neuron spike, the prediciton will be 3. 
+    # On the other extreme case when there are more than one winner neuron, the predict class 
+    # will be +2 from the number of classes. In this example the prediciton will be 4
+    if np.sum(spike_sum_per_neuron) == 0:
+        predicted_label = num_classes
+        max_spikes = 0
+    else:
+        # save the neuron id that spike the most and the number of spikes it emitted
+        predicted_label, max_spikes = np.argmax(spike_sum_per_neuron), np.max(spike_sum_per_neuron)
+        # set activity of most active neuron to zero so we can register the second most active neuron
+        new_spike_sum_per_neuron[predicted_label] = 0
+        max_spikes_2nd = np.max(new_spike_sum_per_neuron)
+        # if second most active neuron is as active as most active neuron pick n_classes+2
+        if max_spikes == max_spikes_2nd:
+            predicted_label = num_classes + 1 
+    # ------------------------------------------------------------------------ #  
+    return predicted_label
