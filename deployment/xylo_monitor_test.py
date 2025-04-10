@@ -3,9 +3,12 @@ import samna
 import os
 import numpy as np
 import json
-from utils.model_validation_utils import load_ckpt_into_backbone
+import sys
+from pathlib import Path
+sys.path.append(str(Path(__file__).parent.parent))
 from rockpool.devices.xylo.syns65302.xylo_monitor import XyloMonitor
-from utils.audio_test_utils import get_wave_object, get_trained_model_config
+from utils.model_validation_utils import load_ckpt_into_backbone, get_trained_model_config
+from utils.audio_test_utils import get_wave_object
 from utils.model_validation_utils import most_active_prediciton
 
 # ------------------------------------------------------------------ # 
@@ -95,7 +98,7 @@ save_results_path = os.path.join(save_results_path,unique_exp_name)
 if not os.path.exists(save_results_path):
     os.mkdir(save_results_path)
 
-folder_tag = "dist_30_cm_audiocompu_100_vol_8"
+folder_tag = "dist_15_cm_audiocompu_100_vol_8"
 zeros_added = False
 
 results_folder = os.path.join(save_results_path,folder_tag)
@@ -115,7 +118,7 @@ from rockpool.transform import quantize_methods as q
 # Get specs and xylo configuration
 spec = mapper(model.as_graph(), weight_dtype='float', threshold_dtype='float', dash_dtype='float')
 spec.update(q.channel_quantize(**spec))
-set_thrs = [359,150,300,650]
+set_thrs = [359,180,413,600]
 spec['threshold_out'] = set_thrs
 xylo_config, is_valid, msg = config_from_specification(**spec)
 xylo_config.operation_mode = samna.xyloAudio3.OperationMode.RealTime
@@ -124,7 +127,7 @@ xylo_config.operation_mode = samna.xyloAudio3.OperationMode.RealTime
 # ============================================================================== #
 # XYLO MONITOR CONFIGURATION
 divisive_norm = True
-record_power = False
+record_power = True
 output_mode = "Spike" #Vmem or Spike
 num_classes = 4
 
@@ -152,19 +155,31 @@ for i, data in enumerate(partition_data):
     output, _, rec = xylo_monitor.evolve(input_data = sim_input_data,record=False,record_power=record_power)
     play_obj.wait_done()
     model_output = np.asarray(output)
-    if i == 0 :
-        vmem_activity = np.zeros((N_samples,330,num_classes))
     
-    # Perform model predicitons
+    # If output mode is Spikes: perform model predicitons
     if output_mode == "Spike":
         spike_sum_per_neuron = np.sum(model_output, axis=0)
         spike_activity[i,:] = np.sum(model_output, axis=0)
         predictions[i] = most_active_prediciton(spike_sum_per_neuron, extra_classes = 2)
         print(f"Sample:{i}, label {num_label}:{sound_label}, output:{spike_sum_per_neuron}")
-    
+
+    # If output mode is Vmem: Save the Vmem for all the audio samples
     elif output_mode == "Vmem":
+        if i == 0 :
+            vmem_activity = np.zeros((N_samples,330,num_classes))
         vmem_activity[i,:,:] = model_output[:330,:]
         print(f"Sample:{i}, label {num_label}:{sound_label}, max output per neuron:{np.max(model_output, axis = 0)}")
+
+    # Calculate mean power
+    if record_power:
+        if i == 0 :
+            record_dict = {}
+            for key in rec.keys():
+                record_dict[key] = np.zeros(N_samples)
+        for key in rec.keys():
+            record_dict[key][i] = np.mean(rec[key])
+            if rec[key].shape != (300,):
+                print(f"Sample {i}, shape {rec[key].shape}")
             
     del xylo_monitor
 
@@ -173,6 +188,9 @@ for i, data in enumerate(partition_data):
     base_name+=add_name_tag
     if zeros_added:
         base_name+="zeros_added"
+    if record_power:
+        power_filename = f"xyloMonitor_power_measurements" + base_name
+        np.save(os.path.join(results_folder, power_filename), record_dict)
     if output_mode == "Spike":
         spikes_filename = f"xyloMonitor_spikes" + base_name
         pred_filename  = f"xyloMonitor_predictions" + base_name
