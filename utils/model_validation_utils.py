@@ -149,7 +149,7 @@ def most_active_prediciton(spike_sum_per_neuron, extra_classes = 2):
 # data parameters from there. At the moment, we are passing the transform parameters because 
 # we are having trouble reading those.
 
-def load_data_from_checkpoint(path_to_ckpt:str, partition, batch_size, save_path, transform): 
+def load_data_from_checkpoint(path_to_ckpt:str, partition, batch_size, save_path, transform, direct_cached_data = None): 
     config_path = path_to_ckpt + 'config.yaml'
     with open(config_path, 'r') as f:
         config_path = yaml.safe_load(f)
@@ -186,13 +186,24 @@ def load_data_from_checkpoint(path_to_ckpt:str, partition, batch_size, save_path
         batch_size_val = 100
         atch_size_test = batch_size
 
-    dl = RaresoundsDataModule(
-        batch_size_train = batch_size_train, batch_size_val = batch_size_val, batch_size_test = atch_size_test,
-        params_dataset = params_dataset,
-        transform=transform,
-        cache_path=cache_path, 
-        reset_cache=False, 
-    )
+    if direct_cached_data:
+        dl = RaresoundsDataModule(
+            batch_size_train = batch_size_train, batch_size_val = batch_size_val, batch_size_test = atch_size_test,
+            params_dataset = params_dataset,
+            transform=transform,
+            cache_path=cache_path, 
+            reset_cache=False,
+            direct_cached_data = direct_cached_data, 
+        )
+
+    else:
+        dl = RaresoundsDataModule(
+            batch_size_train = batch_size_train, batch_size_val = batch_size_val, batch_size_test = atch_size_test,
+            params_dataset = params_dataset,
+            transform=transform,
+            cache_path=cache_path, 
+            reset_cache=False, 
+        )
 
     dl.setup()
 
