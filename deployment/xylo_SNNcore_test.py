@@ -63,6 +63,7 @@ input_filename = os.path.join(input_data_folder,"val_input_data.npy")
 # match here to make sure you are calling the correct data
 
 if not os.path.exists(input_filename):
+    direct_cached_data = None # If you know the path for the cached data, add it here
     # ===================================================================================== #
     # NOTE: CHECK THIS PARAMETERS!
 
@@ -88,8 +89,8 @@ if not os.path.exists(input_filename):
     #We need to generete now the dictionary that will contain the data
     data = load_data_from_checkpoint(path_to_ckpt =model_path, partition = partition, 
                                      batch_size = 1772, save_path = input_data_folder, 
-                                     transform = transform # Here we are passing the trasfroms manually!
-                                     )
+                                     transform = transform, # Here we are passing the trasfroms manually!
+                                     direct_cached_data = direct_cached_data)
 else:
     data = np.load(input_filename, allow_pickle=True).item()
 

@@ -137,10 +137,6 @@ class RaresoundsDataModule(pl.LightningDataModule):
             **self.params_dataset,
         )
 
-        # - Cache ID: create cache id based on the parameters used in the dataset
-        not_cacheing_params = ['partition','config_str','config_file','filenames','labels','snr_per_sample','nr_files','noise_map','label_map']
-        self.cache_id = create_config_str(params_dict = dataset.__dict__, not_cacheing_params = not_cacheing_params,cache_path = self.cache_path)
-
         sample_weights = (
             self.__create_sample_weights(dataset, partition) if auto_balance else None
         )
@@ -153,6 +149,10 @@ class RaresoundsDataModule(pl.LightningDataModule):
                                         reset_cache=self.reset_cache,
                                     )
         elif self.cache_dataset:
+            # - Cache ID: create cache id based on the parameters used in the dataset
+            not_cacheing_params = ['partition','config_str','config_file','filenames','labels','snr_per_sample','nr_files','noise_map','label_map']
+            self.cache_id = create_config_str(params_dict = dataset.__dict__, not_cacheing_params = not_cacheing_params,cache_path = self.cache_path)
+
             dataset = DiskCachedDataset(
                 dataset=dataset,
                 cache_path=self.__get_cache_dir(partition),
