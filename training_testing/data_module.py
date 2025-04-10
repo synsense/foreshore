@@ -51,6 +51,7 @@ class RaresoundsDataModule(pl.LightningDataModule):
         auto_balance_train_set: bool = False,
         auto_balance_val_set: bool = False,
         auto_balance_test_set: bool = False,
+        direct_cached_data: Optional[str] = None,
         
     ) -> None:
         super().__init__()
@@ -66,6 +67,7 @@ class RaresoundsDataModule(pl.LightningDataModule):
             os.path.dirname(DATA_PATH) if cache_path is None else cache_path
         )
         self.batch_class_distribution = np.array(batch_class_distribution)
+        self.direct_cached_data = direct_cached_data
 
         # - Transform
         transform = [] if transform is None else [*transform]
@@ -143,7 +145,14 @@ class RaresoundsDataModule(pl.LightningDataModule):
             self.__create_sample_weights(dataset, partition) if auto_balance else None
         )
 
-        if self.cache_dataset:
+        if self.direct_cached_data:
+            cache_dir = os.path.join(self.direct_cached_data, partition)
+            dataset = DiskCachedDataset(
+                                        dataset=dataset,
+                                        cache_path=cache_dir,
+                                        reset_cache=self.reset_cache,
+                                    )
+        elif self.cache_dataset:
             dataset = DiskCachedDataset(
                 dataset=dataset,
                 cache_path=self.__get_cache_dir(partition),
