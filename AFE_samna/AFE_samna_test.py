@@ -1,14 +1,17 @@
 from chirp_gen import ChirpGen
-from utils.audio_test_utils import *
 from scipy.io import wavfile
 import samna
 import numpy as np
 import os
-from utils.audio_test_utils import get_wave_object
+from rockpool.devices.xylo.syns65302 import AFESamna
 
 # repo_path = "/home/karlaburelo/Repositories/rare-sound-detection/"
 # repo_path = "/Users/karla/Repositories/rare-sound-detection/"
 
+import sys
+sys.path.append(repo_path)
+from utils.audio_test_utils import get_wave_object
+# from utils.audio_test_utils import *
 # ------------------------------------------------------------------------------------------------------ #
 def return_afe_output(device,dt_s, divisive_norm, audio_input_file, direct_data = None):
     duration, wave_obj = get_wave_object(audio_input_file, direct_data)
@@ -24,7 +27,7 @@ def return_afe_output(device,dt_s, divisive_norm, audio_input_file, direct_data 
 # Select if you are testing:
 # AFESamna: send input audio directly to xylohdk and record the AFE output
 # AFESim: simulation of AFE 
-test_type = "AFESamna" 
+test_type = "AFESim" 
 
 # Selet type of input data for the test
 # chirp: input signal is a chirp
@@ -43,7 +46,7 @@ num_bits_Q = 16
 input_signal_duration = 2
 
 # Naming
-tag = "60cm_vol8_maxvolmac"
+tag = "test_filter_4_set_to_542"
 
 # ------------------------------------------- Input and output result paths ------------------------------------------- #
 afe_general_path = repo_path+"AFE_samna/"
@@ -203,7 +206,7 @@ elif test_type == "AFESim":
         for freq in center_freqs:
             wav_filename = f"freq_{freq}.wav"
             input_data_path = os.path.join(test_folder_in,wav_filename)
-            results_filename = f"{test_type}_{input_signal_type}_freq_{freq}"
+            results_filename = f"{test_type}_{input_signal_type}_freq_{freq}_{tag}"
             output_data_path = os.path.join(test_folder_out,results_filename)
        
             # Load input data
