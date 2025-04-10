@@ -7,8 +7,8 @@ repo_path = "/home/karlaburelo/Repositories/rare-sound-detection/"
 sys.path.append(repo_path)
 from rockpool.devices.xylo.syns65302 import XyloSim, config_from_specification, mapper #XyloSamna, 
 from rockpool.transform import quantize_methods as q
-from xylohdk_utils import find_xylo
-from xylosim_utils import load_ckpt_into_backbone, load_data_from_checkpoint
+from utils.xylohdk_utils import find_xylo
+from utils.model_validation_utils import load_ckpt_into_backbone, load_data_from_checkpoint
 
 # ------------------------------------------- Test parameters ------------------------------------------- #
 # Select if you are testing:
@@ -22,27 +22,24 @@ record_states = False
 # model_path = repo_path + "experiments/trained_checkpoints/afesim3_external/mlruns/120795146835229447/bfcbbf287e4b4a6c8a9c909b8da17639/"
 # trained_model = "checkpoints/epoch=497-acc_macro=0.9684-th=0.70.ckpt"
 
-# Model trained with divisive normalizaiton:
-#model_path = repo_path + "experiments/trained_checkpoints/afesim3_external/mlruns/120795146835229447/cf3b1784cc194f9f8a06df10bc9ddab1/"
-#trained_model = "checkpoints/epoch=311-acc_macro=0.9690-th=0.80.ckpt"
-
 # Model also trained with divisive normalization but removing the transient (by Dylan):
 # model_path = repo_path + "experiments/trained_checkpoints/afesim3_external/mlruns/952876130222250560/8f654c3751c549fc81d900840ed11829/"
 # trained_model = "checkpoints/epoch=468-acc_macro=0.9656-th=1.00.ckpt"
 # model_path = repo_path + "experiments/trained_results/8f654c3751c549fc81d900840ed11829/"
 # trained_model = "checkpoints/th=1.00.ckpt"
 
-# Model retrain for 13 ch with 16 channels as input, with divisive normalization and eliminating the transients at the begining of the sample
-# model_path = repo_path + "experiments/trained_checkpoints/afesim3_external/mlruns/952876130222250560/3c91b224580349f19b2eea18965a2d6c/"
-# trained_model = "checkpoints/epoch=356-acc_macro=0.9718-th=0.90.ckpt"
-# model_path = repo_path + "experiments/trained_results/3c91b224580349f19b2eea18965a2d6c/"
-# trained_model = "checkpoints/th=0.90.ckpt"
-
 # Model retrain adding background class, with divisive normalization but eliminating the transients at the begining of the sample
-model_path = repo_path + "experiments/trained_checkpoints/afesim3_external/mlruns/521662576074647399/9cccd8e353df48d9993a481cb41ebdc7/"
-trained_model = "checkpoints/epoch=260-acc_macro=0.9534-th=0.70.ckpt"
+# model_path = repo_path + "experiments/trained_checkpoints/afesim3_external/mlruns/521662576074647399/9cccd8e353df48d9993a481cb41ebdc7/"
+# trained_model = "checkpoints/epoch=260-acc_macro=0.9534-th=0.70.ckpt"
 # model_path = repo_path + "experiments/trained_checkpoints/95c3e5eeab79426c89e49f662b102e28/"
 # trained_model = f"checkpoints/th=0.70.ckpt"
+
+# Model train with backgorund and only high SNR samples
+model_path = repo_path + "experiments/trained_checkpoints/afesim3_external/mlruns/521662576074647399/ba641d5f5e714a08b4b801d4b1fa919f/"
+trained_model = "checkpoints/epoch=75-acc_macro=1.0000-th=0.70.ckpt"
+# model_path = repo_path + "experiments/trained_checkpoints/ba641d5f5e714a08b4b801d4b1fa919f/"
+# trained_model = f"checkpoints/th=0.70.ckpt"
+
 partition = 'val'
 
 # ------------------------------------------- Save result paths ------------------------------------------- #
@@ -75,7 +72,7 @@ if not os.path.exists(input_filename):
 
     path_to_ckpt = model_path
     sample_length = 3
-    sampling_freq = 16000.0
+    sampling_freq = 32000.0
     batch_size_val = 1772
 
     transform = [
