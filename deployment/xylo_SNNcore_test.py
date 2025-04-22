@@ -84,7 +84,7 @@ if not os.path.exists(input_filename):
     SwapAxes(ax1=0, ax2=1),
     ]
     # ===================================================================================== #
-
+    direct_cached_data = '/opt/hdds/karla6/mivia-audio-events/cached_data/afesim3_external/cache/f74ed0c760e87252535091de0c0036e2d16e6e37'
 
     #We need to generete now the dictionary that will contain the data
     data = load_data_from_checkpoint(path_to_ckpt =model_path, partition = partition, 
