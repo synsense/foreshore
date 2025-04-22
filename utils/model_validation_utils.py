@@ -221,7 +221,7 @@ def load_data_from_checkpoint(path_to_ckpt:str, partition, batch_size, save_path
     # np.save(save_name, data)
 
 
-    save_name = f"{save_path}/{partition}_input_data.npy"
+    save_name = os.path.join(save_path, f"{partition}_input_data.npy") 
     np.save(save_name, data)
 
     return data
