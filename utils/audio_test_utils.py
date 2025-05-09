@@ -1,6 +1,8 @@
 import simpleaudio as sa
 import numpy as np
+import os
 from scipy.io import wavfile
+import subprocess
 
 # ------------------------------------  Generate single frequency audio and data ------------------------------------ #  
 def generate_single_freq_signal(duration, fs, period, main_freq,num_bits_Q,relative_amplitude=1, save_wav_path = None):
@@ -71,3 +73,37 @@ def get_wave_object(test_file, direct_data = None):
         )  
 
         return duration,wave_obj   
+
+# ------------------------------------------------  Normalize audios ------------------------------------------------ #  
+class normalize_audios():
+    """
+    Normalize audio file to a portion of maximum loudness and saves the modified audio 
+    Built-in option for normalizing amplitude. 
+    The user can specify the level to which they wish to normalize. 
+    To maximize amplitude, the user can set this level to -1 (decibels).
+    (sox --norm=-1 <inputfile> <outputfile>)
+
+    Args:
+        audio_path (str): path to the audio files that will be normalized
+        out_path (str): path to save new audios
+        norm_params (int): int representing a range of normalization factor
+        postfix (str): file extension
+    """
+
+    def __init__(self,audio_path,out_path,norm_param=0, postfix :str = '.wav'):
+        self.audio_path = audio_path
+        self.out_path = out_path
+        self.norm_param = norm_param
+        self.postfix = postfix    
+
+    def __call__(self):
+        audio_name = self.audio_path.split('/')[-1].split('.wav')[0]
+        n = self.norm_param
+        # for n in self.norm_params:
+        normalized_file = self.out_path + '/'+ audio_name +'_db0=-{}'.format(abs(n)) + self.postfix 
+        if not os.path.isfile(normalized_file):              
+            command = 'sox --norm={} {} {}'.format(n,  self.audio_path, normalized_file)
+            proc = subprocess.run(command, shell=True, capture_output=True, text=True)
+            if proc.returncode !=0:
+                print(proc.stderr)
+                raise ValueError(f"runing {command} failed")
