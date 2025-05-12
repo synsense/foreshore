@@ -1,6 +1,10 @@
 # Rare-sounds-project
 In this project we do some exploration of models for detecting rare sounds like glass, gun shot or scream.
 
+## Python version and repository dependencies
+Python 3.10.8
+Create a new environment usign the `requirements.txt ` file 
+
 ## Dataset
 This repository uses this dataset:
 https://spinystellate.office.synsense.ai/research/datasets/mivia-audio-events
@@ -81,11 +85,27 @@ config_test_audios = demo_audios.update_audio_paths()
 We prodive the audio paths to run the demo under `deployment/config_{data_id}_val`
 However, note that this data can only be access once the user has cloned the data repo, 
 re-structure the paths, and modified the volume of the audios using DemoAudios.
-See the main of `raresound_demo.py` to see how these steps are performed.
+All these steps are performed inside the main of `raresound_demo.py`.
+```
+# ------------------------------------------- AUDIO PATHS ------------------------------------------- #
+partition = "val"
+config_id = "e629ae9704ff377e96ffa1e86431c56f06297e9d"
+vol = 0
 
+demo_audios = DemoAudios(partition=partition, 
+                            config_id=config_id, 
+                            data_repo_path=data_repo_path)
+
+
+# Update the general config with the local data repo path
+_ = demo_audios.update_audio_paths()
+
+# Modify the volume of the audio files to optimize the demo performance
+config_demo_audios = demo_audios.modify_volume(volume_parameter=vol)
+```
 To run the demo:
 - make sure you have cloned the data
-- build the environment based on the the yaml file in `requirements.yaml`
+- build the environment based on the the txt file in `requirements.txt`
 - Connect a XyloAudio3 board to your PC
 - Connect a speakre and place it with a distance of 15-30cm from the Xylo board
 - Open a terminal and go to the demo folder cd `./rare-sound-detection/demo/`
