@@ -240,6 +240,7 @@ class RareSoundDemo(XyloExperimentXyloMonitor):
 
 
 if __name__ == '__main__':
+    data_repo_path = sys.argv[1] #"/opt/hdds/karla6/mivia-audio-events/"
     # ------------------------------------------- TEST PARAMS ------------------------------------------- #
     test_type = 'xyloHdk'
     record_power = False
@@ -250,7 +251,6 @@ if __name__ == '__main__':
     # ------------------------------------------- AUDIO PATHS ------------------------------------------- #
     partition = "val"
     config_id = "e629ae9704ff377e96ffa1e86431c56f06297e9d"
-    data_repo_path = path_to_local_data_repository #"/opt/hdds/karla6/mivia-audio-events/"
     vol = 0
 
     demo_audios = DemoAudios(partition=partition, 
@@ -266,7 +266,7 @@ if __name__ == '__main__':
 
     # ------------------------------------------- MODEL PATHS ------------------------------------------- #
     # Model train with backgorund and only high SNR samples
-    model_path = os.path.join(repo_path,"experiments/trained_checkpoints/afesim3_external/mlruns/521662576074647399/ba641d5f5e714a08b4b801d4b1fa919f/")
+    model_path = os.path.join(repo_path,"experiments/trained_checkpoints/ba641d5f5e714a08b4b801d4b1fa919f/")
     trained_model = "checkpoints/epoch=75-acc_macro=1.0000-th=0.70.ckpt"
 
     # -------------------------------------------- RUN DEMO --------------------------------------------- #

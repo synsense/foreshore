@@ -25,7 +25,7 @@ input_path = os.path.join(audio_files_path,config_name)
 
 # ------------------------------------------- MODEL PATHS ------------------------------------------- #
 # Model train with backgorund and only high SNR samples
-model_path = os.path.join(repo_path,"experiments/trained_checkpoints/afesim3_external/mlruns/521662576074647399/ba641d5f5e714a08b4b801d4b1fa919f/")
+model_path = os.path.join(repo_path,"experiments/trained_checkpoints/ba641d5f5e714a08b4b801d4b1fa919f/")
 trained_model = "checkpoints/epoch=75-acc_macro=1.0000-th=0.70.ckpt"
 
 # -------------------------------------------- RUN TEST --------------------------------------------- #
