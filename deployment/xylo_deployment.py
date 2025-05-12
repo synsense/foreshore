@@ -61,7 +61,7 @@ class XyloExperimentXyloSim(XyloExperiment):
         """
         # Pass xyloconfig to samna object
         self.Xmod = XyloSim.from_config(config=self.xylo_conf, dt=self.model_dt,output_mode=self.output_mode)
-        self.generate_save_name
+        self.generate_save_name()
 
     def load_input_data(self,input_path=None):
         """
@@ -77,7 +77,7 @@ class XyloExperimentXyloSim(XyloExperiment):
         if not input_path:
             try:
                 input_data_folder = os.path.join(self.model_path, f"{self.partition}_data/")
-                input_filename = os.path.join(input_data_folder,f"{self.partition}_input_data.npy")
+                input_filename = os.path.join(input_data_folder,f"{self.partition}_input_AFESim_data.npy")
                 data = np.load(input_filename, allow_pickle=True).item()
             except:
                 "Input data path not found, please provide an input_path as input \n" +\
@@ -115,7 +115,7 @@ class XyloExperimentXyloSim(XyloExperiment):
             out, _, rec = self.Xmod(sample.astype(int),record=record_states)
 
             _ = self.predict(out=out,output_mode=self.output_mode,record_power=record_power,rec=rec)
-            self.save_results(i_sample=i,record_states=record_states,rec=rec)
+            self.save_results(i_sample=i,record_dict=record_states,rec=rec)
 
 
 
@@ -139,6 +139,7 @@ class XyloExperimentXyloSamna(XyloExperiment):
         super().__init__(test_type, model_path, checkpoint_name,output_mode,thrs)
         # Set operation mode to Accelerated time
         self.set_operation_mode()
+        self.set_up()
         
     def set_operation_mode(self):
         """
@@ -185,7 +186,7 @@ class XyloExperimentXyloSamna(XyloExperiment):
         if not input_path:
             try:
                 input_data_folder = os.path.join(self.model_path, f"{self.partition}_data/")
-                input_filename = os.path.join(input_data_folder,f"{self.partition}_input_data.npy")
+                input_filename = os.path.join(input_data_folder,f"{self.partition}_input_AFESim_data.npy")
                 data = np.load(input_filename, allow_pickle=True).item()
             except:
                 "Input data path not found, please provide an input_path as input \n" +\
@@ -206,7 +207,6 @@ class XyloExperimentXyloSamna(XyloExperiment):
             record_power (bool): If True, a dictionary of power measurements will be available 
                                  after each run. Defaults to False.
         """
-        self.set_up()
         self.results = {}
         self.recording_info = {}
         self.predictions, self.spike_activity, self.latencies = [],[],[]
