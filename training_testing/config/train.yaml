@@ -112,4 +112,6 @@ trainer:
   logger:
     - class_path: pytorch_lightning.loggers.MLFlowLogger
       init_args:
+        save_dir : './experiments/trained_checkpoints/'
         experiment_name: "default_yaml_file"
+        run_name: "trial_0"
