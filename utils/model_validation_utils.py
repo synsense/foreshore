@@ -78,7 +78,7 @@ def load_ckpt_into_backbone(path_to_ckpt:str,ckpt:str,reset_json:bool=False):
     # building model architecture 
     model = SynNet(**init_params)
     # check if json with state dictionary exist and if we want to reset the json dictionary or not
-    json_ckpt = path_to_ckpt + 'to_deploy_inXyloSim.json'
+    json_ckpt = path_to_ckpt + 'trained_model_dict.json'
     if os.path.exists(json_ckpt) and reset_json == False:
         model.load(json_ckpt)
     else:
@@ -90,7 +90,7 @@ def load_ckpt_into_backbone(path_to_ckpt:str,ckpt:str,reset_json:bool=False):
         model.load_state_dict(json_ckpt)
         # save the checkpoint with corrected keys
         trained_json = model.to_json()
-        with open(path_to_ckpt + 'to_deploy_inXyloSim.json','w') as f:
+        with open(path_to_ckpt + 'trained_model_dict.json','w') as f:
             json.dump(trained_json, f)
 
     dt = init_params['dt'] 
