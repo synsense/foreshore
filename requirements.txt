@@ -12,11 +12,8 @@ samna==0.45.3
 scikit-learn==1.2.1
 scipy==1.10.0
 simpleaudio==1.0.4
-sinabs==2.0.1.dev10
-sinabs-exodus==1.2.1
 soxr==0.3.6
 Sphinx==7.4.7
 streamlit==1.43.2
-torch==2.4.0
 torchmetrics==1.1.2
 rockpool==2.9.2.1
