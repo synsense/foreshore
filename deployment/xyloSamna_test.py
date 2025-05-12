@@ -25,7 +25,7 @@ xylo_experiment = XyloExperimentXyloSamna(test_type=test_type,
                                         output_mode=output_mode,
                                         thrs = new_thrs)
 xylo_experiment.load_input_data()
-# xylo_experiment.run(record_states=record_states,record_power=record_power)
+xylo_experiment.run(record_states=record_states,record_power=record_power)
 xylo_experiment.load_results()
 
 

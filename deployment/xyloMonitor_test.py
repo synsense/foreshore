@@ -41,7 +41,7 @@ xylo_experiment = XyloExperimentXyloMonitor(test_type=test_type,
                                         thrs = new_thrs)
 
 xylo_experiment.load_input_data(input_path=config_test_audios)
-# xylo_experiment.run(divisive_norm=divisive_norm ,record_power=record_power, verbose=True)
+xylo_experiment.run(divisive_norm=divisive_norm ,record_power=record_power, verbose=True)
 
 # ------------------------------------------ TEST ANALYSIS ------------------------------------------- #
 class_names = ['glass_break', 'gun_shot', 'scream', 'background']
