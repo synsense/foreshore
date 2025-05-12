@@ -5,6 +5,7 @@ repo_path = str(Path(__file__).parent.parent)
 sys.path.append(repo_path)
 from xylo_deployment import XyloExperimentXyloMonitor
 import matplotlib.pyplot as plt
+from data_preparation.prepare_demo_audios import DemoAudios
 
 # ------------------------------------------- TEST PARAMS ------------------------------------------- #
 test_type = 'xyloHdk'
@@ -14,19 +15,23 @@ output_mode = "Spike"
 new_thrs = [359,180,413,600]
 
 # ------------------------------------------- AUDIO PATHS ------------------------------------------- #
-data_config_id = "e629ae9704ff377e96ffa1e86431c56f06297e9d"
-data_repo_path = "/opt/hdds/karla6/mivia-audio-events/"
 partition = "val"
-volume_parameter = 0
-add_name_tag = f"volume_{abs(volume_parameter)}"
-audio_files_path = os.path.join(data_repo_path, f"modified_volume_data/{data_config_id}/{partition}/{add_name_tag}")
-config_name = f"config_{data_config_id}_{partition}_volume_{abs(volume_parameter)}.json"
-input_path = os.path.join(audio_files_path,config_name)
+config_id = "e629ae9704ff377e96ffa1e86431c56f06297e9d"
+data_repo_path = "/opt/hdds/karla6/mivia-audio-events/"
+vol = 0
+
+demo_audios = DemoAudios(partition=partition, 
+                            config_id=config_id, 
+                            data_repo_path=data_repo_path)
+
+
+# Update the general config with the local data repo path
+config_test_audios = demo_audios.update_audio_paths()
 
 # ------------------------------------------- MODEL PATHS ------------------------------------------- #
 # Model train with backgorund and only high SNR samples
 model_path = os.path.join(repo_path,"experiments/trained_checkpoints/ba641d5f5e714a08b4b801d4b1fa919f/")
-trained_model = "checkpoints/epoch=75-acc_macro=1.0000-th=0.70.ckpt"
+trained_model = "checkpoints/th=0.70.ckpt"
 
 # -------------------------------------------- RUN TEST --------------------------------------------- #
 xylo_experiment = XyloExperimentXyloMonitor(test_type=test_type, 
@@ -35,7 +40,7 @@ xylo_experiment = XyloExperimentXyloMonitor(test_type=test_type,
                                         output_mode=output_mode,
                                         thrs = new_thrs)
 
-xylo_experiment.load_input_data(input_path=input_path)
+xylo_experiment.load_input_data(input_path=config_test_audios)
 # xylo_experiment.run(divisive_norm=divisive_norm ,record_power=record_power, verbose=True)
 
 # ------------------------------------------ TEST ANALYSIS ------------------------------------------- #

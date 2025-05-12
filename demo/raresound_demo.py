@@ -259,7 +259,7 @@ if __name__ == '__main__':
 
 
     # Update the general config with the local data repo path
-    demo_audios.update_audio_paths()
+    _ = demo_audios.update_audio_paths()
 
     # Modify the volume of the audio files to optimize the demo performance
     config_demo_audios = demo_audios.modify_volume(volume_parameter=vol)
@@ -267,7 +267,7 @@ if __name__ == '__main__':
     # ------------------------------------------- MODEL PATHS ------------------------------------------- #
     # Model train with backgorund and only high SNR samples
     model_path = os.path.join(repo_path,"experiments/trained_checkpoints/ba641d5f5e714a08b4b801d4b1fa919f/")
-    trained_model = "checkpoints/epoch=75-acc_macro=1.0000-th=0.70.ckpt"
+    trained_model = "checkpoints/th=0.70.ckpt"
 
     # -------------------------------------------- RUN DEMO --------------------------------------------- #
     demo = RareSoundDemo(test_type=test_type, 
