@@ -61,21 +61,29 @@ class DemoAudios():
         This function takes the general config file and updates it with the local data path.
         The user must download the data beforehand.
         """
+
+        new_config_name = os.path.join(repo_path,f"demo_config_{self.config_id}_{self.partition}_updated.json")
         with open(self.general_config_path) as f:
             general_config = json.load(f)
 
-        self.updated_config = []
-        data_path = os.path.join(self.data_repo_path, "data/training/")
-        for data in general_config:
-            # Update config paths with local data repo path
-            new_dict = {}
-            updated_path = os.path.join(data_path, data['path'])
-            assert os.path.exists(updated_path), "Path does not exist, make sure to provide the path where the audio data is cloned"
-            new_dict['path'] = updated_path 
-            new_dict['label'] = data['label']
-            new_dict['label_idx'] = data['label_idx']
-            self.updated_config.append(new_dict)
-    
+        if os.path.exists(new_config_name) == False:
+            self.updated_config = []
+            data_path = os.path.join(self.data_repo_path, "data/training/")
+            for data in general_config:
+                # Update config paths with local data repo path
+                new_dict = {}
+                updated_path = os.path.join(data_path, data['path'])
+                assert os.path.exists(updated_path), "Path does not exist, make sure to provide the path where the audio data is cloned"
+                new_dict['path'] = updated_path 
+                new_dict['label'] = data['label']
+                new_dict['label_idx'] = data['label_idx']
+                self.updated_config.append(new_dict)
+
+            with open(new_config_name, "w") as f:
+                    json.dump(self.updated_config , f)
+        
+        return new_config_name 
+
     def modify_volume(self,volume_parameter=0):
         """
         This function loads the updated config, modify the volume of the original audios, 
@@ -131,7 +139,7 @@ if __name__ == '__main__':
 
 
     # Update the general config with the local data repo path
-    demo_audios.update_audio_paths()
+    _= demo_audios.update_audio_paths()
 
     # Modify the volume of the audio files to optimize the demo performance
     config_demo_audios = demo_audios.modify_volume(volume_parameter=vol)
