@@ -7,11 +7,10 @@ import torch
 import yaml
 from rockpool.nn.networks import SynNet
 from rockpool.nn.modules import LIFTorch
-from training_testing.data_module import RaresoundsDataModule
 
 # sys.path.append("/home/karlaburelo/Repositories/rare-sound-detection/")
 # from metrics import * #NOTE: check metrics\
-# from data_module import RaresoundsDataModule
+# from training_testing.data_module import RaresoundsDataModule
 
 def get_json_ckpt(state_dict,replace_with_liftorch):
     # removing loss as key
