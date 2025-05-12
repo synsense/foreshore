@@ -81,7 +81,7 @@ class XyloExperimentXyloSim(XyloExperiment):
                 data = np.load(input_filename, allow_pickle=True).item()
             except:
                 "Input data path not found, please provide an input_path as input \n" +\
-                 "or make sure your data is located under model_path/val_data/val_input_data.npy"
+                 "or make sure your data is located under model_path/val_data/val_input_AFESim_data.npy"
         else:
             data = np.load(input_path, allow_pickle=True).item()
 
@@ -189,7 +189,7 @@ class XyloExperimentXyloSamna(XyloExperiment):
                 data = np.load(input_filename, allow_pickle=True).item()
             except:
                 "Input data path not found, please provide an input_path as input \n" +\
-                 "or make sure your data is located under model_path/val_data/val_input_data.npy"
+                 "or make sure your data is located under model_path/val_data/val_input_AFESim_data.npy"
         else:
             data = np.load(input_path, allow_pickle=True).item()
 
