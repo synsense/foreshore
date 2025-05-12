@@ -1,7 +1,7 @@
 """To run an experiment.
 
 1. Open your terminal
-2. Set the current working directory to ``./experiments/rare-sound``
+2. Set the current working directory to ``./rare-sound-detection``
 3. Run this python script with ``config/train.yaml``
 
 NOTE : Requirements are listed on ``README``
@@ -9,12 +9,12 @@ NOTE : Requirements are listed on ``README``
 ..  code-block:: bash
     :caption: Train an ``SynNet`` on Rare Sound dataset
 
-    cd ./experiments/rare-sound
-    python train_snn.py fit --config config/train.yaml
+    cd ./rare-sound-detection
+    python training_testing/train_snn.py fit --config config/train.yaml
 
 4. Quick testing, for custom tests see test_snn.py
 
-    python train_snn.py test --ckpt_path=CKPT_PATH --config config/train.yaml
+    python training_testing/train_snn.py test --ckpt_path=CKPT_PATH --config config/train.yaml
 ```
 
 - For debugging -
