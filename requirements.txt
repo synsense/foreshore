@@ -3,7 +3,7 @@ jax==0.4.36
 jaxlib==0.4.36
 librosa==0.10.1
 matplotlib==3.7.3
-networkx==3.4.2pipo
+networkx==3.4.2
 notebook==7.2.1
 numba==0.57.1
 numpy==1.24.0
