@@ -11,7 +11,7 @@ sys.path.append(str(Path(__file__).parent.parent))
 from rockpool.devices.xylo.syns65302 import config_from_specification, mapper
 from rockpool.transform import quantize_methods as q
 from utils.model_validation_utils import load_ckpt_into_backbone, most_active_prediciton
-from notebooks.utils_notebooks import confmat_elements
+from utils.model_validation_utils import confmat_elements
 
 repo_path = str(Path(__file__).parent.parent)
 
