@@ -143,6 +143,29 @@ def most_active_prediciton(spike_sum_per_neuron, extra_classes = 2):
 
     return predicted_label
 
+def confmat_elements(pred, labels, num_classes_metrics):
+    pred = pred.astype(int)
+    tp = pred == labels
+    tp_bins = labels[tp]
+
+    if len(tp_bins):
+        tp_sum = np.bincount(tp_bins, minlength=num_classes_metrics)
+    else:
+        true_sum = pred_sum = tp_sum = np.zeros(num_classes_metrics)
+
+    if len(pred):
+        pred_sum = np.bincount(pred, minlength=num_classes_metrics)
+    if len(labels):
+        true_sum = np.bincount(labels, minlength=num_classes_metrics)
+
+    fp = pred_sum - tp_sum
+    fn = true_sum - tp_sum
+    tp = tp_sum
+
+    tn = pred.shape[0] - tp - fp - fn
+
+    return tp, tn, fp, fn
+
 # ------------------------------------------------------------------------ #  
 # TODO: This fucntion should only receive the config file and retrieve the
 # data parameters from there. At the moment, we are passing the transform parameters because 
