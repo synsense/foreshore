@@ -65,6 +65,9 @@ class RareSoundDemo(XyloExperimentXyloMonitor):
         #Process audio files in a separate thread, keeping the full 3-second window
         self.running = True
 
+        # Instantiate power placeholder
+        self.current_power = " "
+
         # Initialize monitor once
         self.set_up(divisive_norm)
 
@@ -81,7 +84,10 @@ class RareSoundDemo(XyloExperimentXyloMonitor):
             self.output_mode = "Spike"
         
         # Loop over each audio in the configuration file 
-        for i, data in enumerate(self.input_data):
+        test_samples = [0,3,18,7,30,24,16]
+        # for i, data in enumerate(self.input_data):
+        for i in test_samples:
+            data = self.input_data[i]
             if not self.running:
                 break
                 
@@ -93,7 +99,7 @@ class RareSoundDemo(XyloExperimentXyloMonitor):
             duration, wave_obj = get_wave_object(test_file)
             
             # Create a status object to update UI with "processing" while keeping the 3-second window
-            self.prediction_queue.put({"status": "processing", "file": os.path.basename(test_file)})
+            self.prediction_queue.put({"status": "processing", "file": " "})
             
             # Process the full 3-second window (preserving NN requirements)
             N = int((duration)/self.model_dt)
@@ -108,12 +114,14 @@ class RareSoundDemo(XyloExperimentXyloMonitor):
             # Calculate the prediction
             spike_sum_per_neuron = np.sum(out, axis=0)
             prediction = self.predict(out=out,output_mode=self.output_mode,record_power=record_power,rec=rec)
-            
+            power_calculation = np.around(np.mean(rec['digital_power'])*1e6)
+            self.current_power = r"$\textsf{ \large %d} \mu W $ " % (power_calculation)
+
             # Send detailed prediction to UI thread
             self.prediction_queue.put({
                 "status": "complete",
                 "prediction": prediction,
-                "file": os.path.basename(test_file),
+                "file": self.current_power,
                 "spikes": spike_sum_per_neuron.tolist()  # For debugging
             })
             
@@ -139,24 +147,30 @@ class RareSoundDemo(XyloExperimentXyloMonitor):
             record_power (bool): If True, a dictionary of power measurements will be available after each run
             verbose (bool): If True, the true label of the played audio and output prediction of the model will be displayed
         """
-        st.title("Live Rare Sound Detection")
+        st.set_page_config(
+            page_title="Rare Sound Detection",
+            layout="wide"
+)
+        st.title("Rare Sound Detection")
         
         # Create columns for better layout
-        col1, col2 = st.columns([3, 1])
+        col1, col2 = st.columns([2, 1])
         
         with col1:
             status_placeholder = st.empty()
             image_placeholder = st.empty()
         
         with col2:
-            st.write("Current file:")
+            # st.write("Power consumption:")
+            st.write(r"$\textsf{ \Large Power consumption:}$")
             file_placeholder = st.empty()
-            st.write("Processing status:")
+            # st.write("Processing status:")
+            st.write(r"$\textsf{ \Large Processing status:}$")
             progress_placeholder = st.empty()
             
             # Optional: Debug information
-            with st.expander("Debug Info", expanded=False):
-                debug_placeholder = st.empty()
+            # with st.expander("Debug Info", expanded=False):
+            #     debug_placeholder = st.empty()
         
         # Ensure session state exists
         if "initialized" not in st.session_state:
@@ -166,7 +180,8 @@ class RareSoundDemo(XyloExperimentXyloMonitor):
         
         # Set initial image
         image_placeholder.image(background_img, use_container_width=True)
-        progress_placeholder.info("Ready to start")
+        # progress_placeholder.info("Ready to start")
+        progress_placeholder.info(r"$\textsf{ \large Ready to start}$")
         
         # Start the processing thread
         processing_thread = threading.Thread(
@@ -183,38 +198,39 @@ class RareSoundDemo(XyloExperimentXyloMonitor):
                 try:
                     # Non-blocking queue check with timeout
                     prediction_data = self.prediction_queue.get(timeout=0.1)
-                    
+
+                    st.session_state["current_file"] = prediction_data["file"]
+                    file_placeholder.info(self.current_power)
+
                     if prediction_data["status"] == "processing":
                         # Update UI to show processing status
-                        progress_placeholder.info("Processing...")
-                        file_placeholder.write(prediction_data["file"])
-                        st.session_state["current_file"] = prediction_data["file"]
+                        progress_placeholder.info(r"$\textsf{ \large Processing...}$")
                     
                     elif prediction_data["status"] == "complete":
                         # Update progress indicator
-                        progress_placeholder.success("Analysis complete")
+                        progress_placeholder.info(r"$\textsf{ \large Analysis complete}$")
                         
                         # Get prediction
                         pred_label = prediction_data["prediction"]
                         
                         # Optional: Show debug info
-                        debug_placeholder.code(f"Prediction: {pred_label}\nSpikes: {prediction_data['spikes']}")
+                        # debug_placeholder.code(f"Prediction: {pred_label}\nSpikes: {prediction_data['spikes']}")
                         
                         # Update UI based on prediction
                         if pred_label == 0:
-                            status_placeholder.success("glass-break detected!")
+                            status_placeholder.success(r"$\textsf{ \LARGE glass-break detected!}$")
                             image_placeholder.image(glass_img, use_container_width=True)
                         elif pred_label == 1:
-                            status_placeholder.success("gun-shot detected!")
+                            status_placeholder.success(r"$\textsf{ \LARGE gun-shot detected!}$")
                             image_placeholder.image(gun_img, use_container_width=True)
                         elif pred_label == 2:
-                            status_placeholder.success("scream detected!")
+                            status_placeholder.success(r"$\textsf{ \LARGE scream detected!}$")
                             image_placeholder.image(scream_img, use_container_width=True)
                         elif pred_label == 3 or pred_label == 4:
-                            status_placeholder.success("no sound detected")
+                            status_placeholder.success(r"$\textsf{ \LARGE no sound detected}$")
                             image_placeholder.image(background_img, use_container_width=True)
                         elif pred_label == 5:
-                            status_placeholder.success("multiple prediction")
+                            status_placeholder.success(" ")
                 
                 except queue.Empty:
                     # No new prediction, continue
@@ -223,7 +239,7 @@ class RareSoundDemo(XyloExperimentXyloMonitor):
                 # Small delay to prevent CPU hogging
                 time.sleep(0.05)
                 
-        except (KeyboardInterrupt, st.script_runner.StopException):
+        except: #(KeyboardInterrupt, st.script_runner.StopException):
             # Handle clean shutdown
             pass
         finally:
@@ -240,10 +256,10 @@ class RareSoundDemo(XyloExperimentXyloMonitor):
 
 
 if __name__ == '__main__':
-    data_repo_path = sys.argv[1] #"/opt/hdds/karla6/mivia-audio-events/"
+    # data_repo_path = sys.argv[1] #"/opt/hdds/karla6/mivia-audio-events/"
     # ------------------------------------------- TEST PARAMS ------------------------------------------- #
     test_type = 'xyloHdk'
-    record_power = False
+    record_power = True
     divisive_norm = True
     output_mode = "Spike"
     new_thrs = [359,180,413,600]
@@ -253,16 +269,18 @@ if __name__ == '__main__':
     config_id = "e629ae9704ff377e96ffa1e86431c56f06297e9d"
     vol = 0
 
-    demo_audios = DemoAudios(partition=partition, 
-                             config_id=config_id, 
-                             data_repo_path=data_repo_path)
+    config_demo_audios = "/home/karlaburelo/Repositories/rare-sound-detection/my_scripts/experiments/validated_results/xyloHdk/ba641d5f5e714a08b4b801d4b1fa919f/dist_15_cm_audiocompu_100_vol_8/audios/correct_val_dist_15_cm_audiocompu_100_vol_8_thr_359_180_413_600_volume_0_spikes.json"
+
+    # demo_audios = DemoAudios(partition=partition, 
+    #                          config_id=config_id, 
+    #                          data_repo_path=data_repo_path)
 
 
-    # Update the general config with the local data repo path
-    _ = demo_audios.update_audio_paths()
+    # # Update the general config with the local data repo path
+    # _ = demo_audios.update_audio_paths()
 
-    # Modify the volume of the audio files to optimize the demo performance
-    config_demo_audios = demo_audios.modify_volume(volume_parameter=vol)
+    # # Modify the volume of the audio files to optimize the demo performance
+    # config_demo_audios = demo_audios.modify_volume(volume_parameter=vol)
 
     # ------------------------------------------- MODEL PATHS ------------------------------------------- #
     # Model train with backgorund and only high SNR samples

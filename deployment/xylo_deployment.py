@@ -284,7 +284,7 @@ class XyloExperimentXyloMonitor(XyloExperiment):
         Sets XyloMonitor.
         """
         # Connect to xylohdk
-        self.Xmod = XyloMonitor(device=self.xylo_board,config=self.xylo_conf, dt=self.model_dt, 
+        self.Xmod = XyloMonitor(main_clk_rate = 12.5,device=self.xylo_board,config=self.xylo_conf, dt=self.model_dt, 
                                 output_mode=self.output_mode,dn_active=divisive_norm)
         
     def load_input_data(self,input_path):
