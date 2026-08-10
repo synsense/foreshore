@@ -38,7 +38,7 @@ from pytorch_lightning.cli import (
 )
 
 from data_module import RaresoundsDataModule
-from thunder.module import ThunderModuleRockpool
+from training_module import TrainingRockpoolModule
 
 CONFIG_NAME = os.path.join("config", "train.yaml")
 CONFIG_PATH = os.path.join(os.path.dirname(__file__), CONFIG_NAME)
@@ -66,7 +66,7 @@ class SaveConfigCallbackMLFlow(SaveConfigCallback):
 
 def cli_main(args: Optional[List[str]] = None):
     cli = LightningCLI(
-        model_class=ThunderModuleRockpool,
+        model_class=TrainingRockpoolModule,
         datamodule_class=RaresoundsDataModule,
         save_config_callback=SaveConfigCallbackMLFlow,
         args=args,
