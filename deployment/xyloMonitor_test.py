@@ -8,6 +8,8 @@ import matplotlib.pyplot as plt
 from data_preparation.prepare_demo_audios import DemoAudios
 
 # ------------------------------------------- TEST PARAMS ------------------------------------------- #
+# Select which device are you using for delpoyment, XyloA2 or XyloA3
+device_type='XyloA3'
 test_type = 'xyloHdk'
 record_power = False
 divisive_norm = True
@@ -34,11 +36,12 @@ model_path = os.path.join(repo_path,"experiments/trained_checkpoints/ba641d5f5e7
 trained_model = "checkpoints/th=0.70.ckpt"
 
 # -------------------------------------------- RUN TEST --------------------------------------------- #
-xylo_experiment = XyloExperimentXyloMonitor(test_type=test_type, 
-                                        model_path=model_path,
-                                        checkpoint_name=trained_model,
-                                        output_mode=output_mode,
-                                        thrs = new_thrs)
+xylo_experiment = XyloExperimentXyloMonitor(test_type=test_type,
+                                            device_type=device_type,
+                                            model_path=model_path,
+                                            checkpoint_name=trained_model,
+                                            output_mode=output_mode,
+                                            thrs = new_thrs)
 
 xylo_experiment.load_input_data(input_path=config_test_audios)
 xylo_experiment.run(divisive_norm=divisive_norm ,record_power=record_power, verbose=True)
