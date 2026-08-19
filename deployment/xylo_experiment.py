@@ -1,14 +1,12 @@
-import numpy as np
 import sys
 import os
-import sys
+import numpy as np
+from pathlib import Path
+from torch import from_numpy
 import matplotlib.pyplot as plt
 import matplotlib.gridspec as gridspec
 from torchmetrics import ConfusionMatrix as confmat_torch
-from torch import from_numpy
-from pathlib import Path
 sys.path.append(str(Path(__file__).parent.parent))
-from rockpool.devices.xylo.syns65302 import config_from_specification, mapper
 from rockpool.transform import quantize_methods as q
 from utils.model_validation_utils import load_ckpt_into_backbone, most_active_prediciton
 from utils.model_validation_utils import confmat_elements
@@ -29,7 +27,7 @@ class XyloExperiment:
     or XyloExperimentXyloMonitor (See deployment/xylo_deployment.py for extended information about each of these classes)
 
     """
-    def __init__(self, test_type, model_path,checkpoint_name, output_mode="Spike",thrs=None):
+    def __init__(self, test_type, device_type, model_path,checkpoint_name, output_mode="Spike",thrs=None):
         """
         Instantiation of XyloExperiment 
 
@@ -47,6 +45,7 @@ class XyloExperiment:
         self.output_mode=output_mode
         self.checkpoint_name = checkpoint_name
         self.load_model(thrs=thrs)
+        self.device_type = device_type
 
     def set_save_path(self):
         """
@@ -112,11 +111,19 @@ class XyloExperiment:
             This is only relevant when the user runs the experiment in "Vmem" mode and wishes to also run an analysis on 
             the results. Defaults to False.
         """
+        # Get the device's configuration and mapper
+        if self.device_type == 'XyloA2':
+            from rockpool.devices.xylo.syns61201 import config_from_specification, mapper
+        elif self.device_type == 'XyloA3':
+            from rockpool.devices.xylo.syns65302 import config_from_specification, mapper
         # Load model form checkpoints
         model, self.model_dt = load_ckpt_into_backbone(path_to_ckpt = self.model_path,ckpt = self.checkpoint_name,reset_json=False)
         # Get specs and xylo configuration
         spec = mapper(model.as_graph(), weight_dtype='float', threshold_dtype='float', dash_dtype='float')
         spec.update(q.channel_quantize(**spec))
+        # Save the original quantized thresholds
+        with open(os.path.join(self.model_path,"original_quantized_thr.txt", "a")) as f:
+            f.write(spec['threshold_out'])
         # Rewrite the thresholds if given new thresholds
         if thrs:
             assert len(thrs) == len(spec['threshold_out']), "thr_out should be a list with one threhsold per output neuron"
