@@ -1,13 +1,12 @@
-import numpy as np
 import sys
 import os
-import samna
 import sys
 import json
+import samna
+import numpy as np
 from pathlib import Path
 repo_path = str(Path(__file__).parent.parent)
 sys.path.append(str(repo_path))
-from rockpool.devices.xylo.syns65302 import XyloSim, XyloSamna, XyloMonitor
 from utils.xylohdk_utils import find_xylo
 from deployment.xylo_experiment import XyloExperiment
 from utils.audio_test_utils import get_wave_object
@@ -17,7 +16,7 @@ class XyloExperimentXyloSim(XyloExperiment):
     XyloExperimentXyloSim sets and runs a XyloExperiment using XyloSim from rockpool/devices/xylo.syns65302
 
     """
-    def __init__(self, test_type, model_path,checkpoint_name,output_mode="Spike",thrs=None):
+    def __init__(self, test_type,device_type, model_path,checkpoint_name,output_mode="Spike",thrs=None):
         """
         Instantiates XyloExperimentXyloSim and the parent class
 
@@ -28,7 +27,8 @@ class XyloExperimentXyloSim(XyloExperiment):
             output_mode (str, optional): mode in which the Xylo object will be set to ("Spike" or "Vmem"). Default "Spike".
             thrs (list, optional): List of thresholds to set for each of the output neurons in the model. Default None.
         """
-        super().__init__(test_type, model_path, checkpoint_name,output_mode,thrs)
+        super().__init__(test_type, device_type, model_path, checkpoint_name,output_mode,thrs)
+        self.device_type = device_type
         # Set operation mode to Accelerated time
         self.set_operation_mode()
         self.set_up()
@@ -59,6 +59,11 @@ class XyloExperimentXyloSim(XyloExperiment):
         """
         Sets XyloSim from configuration.
         """
+        # Import the XyloSim that corresponds to the device type
+        if self.device_type == 'XyloA2':
+            from rockpool.devices.xylo.syns61201 import XyloSim
+        elif self.device == 'XyloA3':
+            from rockpool.devices.xylo.syns65302 import XyloSim
         # Pass xyloconfig to samna object
         self.Xmod = XyloSim.from_config(config=self.xylo_conf, dt=self.model_dt,output_mode=self.output_mode)
         self.generate_save_name()
@@ -124,7 +129,7 @@ class XyloExperimentXyloSamna(XyloExperiment):
     XyloExperimentXyloSamna sets and runs a XyloExperiment using XyloSamna from rockpool/devices/xylo.syns65302
     Note: This experiment requires a XyloAudio3 connected to your machine.
     """
-    def __init__(self, test_type, model_path,checkpoint_name,output_mode="Spike",thrs=None):
+    def __init__(self, test_type, device_type, model_path,checkpoint_name,output_mode="Spike",thrs=None):
         """
         Instantiates XyloExperimentXyloSamna and the parent class
 
@@ -137,6 +142,7 @@ class XyloExperimentXyloSamna(XyloExperiment):
 
         """
         super().__init__(test_type, model_path, checkpoint_name,output_mode,thrs)
+        self.device_type = device_type
         # Set operation mode to Accelerated time
         self.set_operation_mode()
         self.set_up()
@@ -165,8 +171,13 @@ class XyloExperimentXyloSamna(XyloExperiment):
         """
         Sets XyloSamna. Note that in order to run XyloSamna, a Xylo board must be connected.
         """
+        # Import the XyloSamna that corresponds to the device type
+        if self.device_type == 'XyloA2':
+            from rockpool.devices.xylo.syns61201 import XyloSamna
+        elif self.device == 'XyloA3':
+            from rockpool.devices.xylo.syns65302 import XyloSamna        
         # Connect to xylohdk
-        xylo_board = find_xylo()
+        xylo_board = find_xylo(self.device_type)
         # Pass xyloconfig to samna object
         self.Xmod = XyloSamna(device=xylo_board, config=self.xylo_conf,output_mode=self.output_mode)
         self.generate_save_name()
@@ -235,7 +246,7 @@ class XyloExperimentXyloMonitor(XyloExperiment):
     Note: This experiment requires a XyloAudio3 connected to your machine. Additionally, to properly run the test,
     the user should place a good-quality-audio speaker next to the XyloAudio3 board with a distance of 15-30cm.
     """
-    def __init__(self, test_type, model_path,checkpoint_name,output_mode="Spike",thrs=None):
+    def __init__(self, test_type, device_type, model_path,checkpoint_name,output_mode="Spike",thrs=None,main_clk_rate=50.0):
         """
         Instantiates XyloExperimentXyloMonitor and the parent class
 
@@ -245,9 +256,12 @@ class XyloExperimentXyloMonitor(XyloExperiment):
             checkpoint_name (str): name of the checkpoints file 
             output_mode (str, optional): mode in which the Xylo object will be set to ("Spike" or "Vmem"). Default "Spike".
             thrs (list, optional): List of thresholds to set for each of the output neurons in the model. Default None.
+            main_clk_rate (float): clock rate to run xylo board. Deafault 50.0 MHz
 
         """
-        super().__init__(test_type, model_path, checkpoint_name,output_mode,thrs)
+        super().__init__(test_type, device_type, model_path, checkpoint_name,output_mode,thrs)
+        self.device_type = device_type
+        self.main_clk_rate=main_clk_rate
         # Set operation mode to Real time
         self.set_operation_mode()
         self.generate_save_name()
@@ -256,7 +270,7 @@ class XyloExperimentXyloMonitor(XyloExperiment):
         """
         Reads the xylo board
         """
-        self.xylo_board = find_xylo()
+        self.xylo_board = find_xylo(self.device_type)
 
     def set_operation_mode(self):
         """
@@ -283,8 +297,13 @@ class XyloExperimentXyloMonitor(XyloExperiment):
         """
         Sets XyloMonitor.
         """
+        # Import the XyloMonitor that corresponds to the device type
+        if self.device_type == 'XyloA2':
+            from rockpool.devices.xylo.syns61201 import XyloMonitor
+        elif self.device == 'XyloA3':
+            from rockpool.devices.xylo.syns65302 import XyloMonitor
         # Connect to xylohdk
-        self.Xmod = XyloMonitor(main_clk_rate = 12.5,device=self.xylo_board,config=self.xylo_conf, dt=self.model_dt, 
+        self.Xmod = XyloMonitor(main_clk_rate=self.main_clk_rate,device=self.xylo_board,config=self.xylo_conf,dt=self.model_dt, 
                                 output_mode=self.output_mode,dn_active=divisive_norm)
         
     def load_input_data(self,input_path):
