@@ -14,7 +14,7 @@ model:
       output: "vmem"
       neuron_model: rockpool.nn.modules.LIFExodus
   predictor:
-    class_path: thunder.audio.predictions.multiclass.PredictMostActive
+    class_path: predictions.multiclass.PredictMostActive
     init_args:
       signal_type: "vmem"
       num_class: *original_classes
@@ -45,7 +45,7 @@ model:
           num_classes: 5
   losses:
     peak_loss:
-      class_path: thunder.audio.loss.PeakLoss
+      class_path: loss.PeakLoss
       init_args:
         max_interval: 10
         weight_nontarget: 1.0
@@ -79,14 +79,14 @@ data:
         length: 48000
         axis: 1
         
-    - class_path: thunder.audio.transforms.to_spike_transform.AFESim3
+    - class_path: transforms.to_spike_transform.AFESim3
       init_args:
         fs: 16000
         dt: *dt
         spike_gen_mode: "threshold"
         fixed_threshold: 33554432
 
-    - class_path: thunder.audio.transforms.basic_transforms.SwapAxes
+    - class_path: transforms.basic_transforms.SwapAxes
 
 trainer:
   accelerator: gpu
