@@ -1,10 +1,9 @@
 import torch
 import os
-import numpy as np
-import sys
+import yaml
 import json
 import torch
-import yaml
+import numpy as np
 from rockpool.nn.networks import SynNet
 from rockpool.nn.modules import LIFTorch
 
@@ -81,7 +80,7 @@ def load_ckpt_into_backbone(path_to_ckpt:str,ckpt:str,reset_json:bool=False):
     if os.path.exists(json_ckpt) and reset_json == False:
         model.load(json_ckpt)
     else:
-        # loading the trained checkpoint from thunder
+        # loading the trained checkpoint from pytorch-lightning training pipeline
         trained_ckpt = torch.load(path_to_ckpt + ckpt, map_location=torch.device('cpu'))
         trained_state_dict = trained_ckpt['state_dict']
         # getting back the json dictionary
