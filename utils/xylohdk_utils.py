@@ -1,15 +1,22 @@
-from rockpool.devices.xylo.syns65302.xa3_devkit_utils import find_xylo_a3_boards
 from samna.flasher import *
 
-def find_xylo():
-    xylo_a3_node = find_xylo_a3_boards()
+def find_xylo(device_type,set_up_clock=False,clk_rate=None):
+    if device_type == 'XyloA2':
+        from rockpool.devices.xylo.syns61201.xa2_devkit_utils import find_xylo_a2_boards, set_xylo_core_clock_freq
+        xylo_node = find_xylo_a2_boards()
+    elif device_type == 'XyloA3':
+        from rockpool.devices.xylo.syns65302.xa3_devkit_utils import find_xylo_a3_boards, set_xylo_core_clock_freq
+        xylo_node = find_xylo_a3_boards()
     try:
-        xylo_node = xylo_a3_node[0]
-        # print('device', xylo_node)
-        # print('device', dir(xylo_node))
-        return xylo_node     
+        xylo_device = xylo_node[0]
+        if set_up_clock:
+            set_xylo_core_clock_freq(xylo_device,clk_rate)
+            if clk_rate != 50:
+                print(f'Clock freq. of Xylo is set to {clk_rate} MHz')
+        return xylo_device     
     except IndexError:
-        print("Xylo_a3 not found")  
+        print(f"{device_type} not found")
+
 
 def update_firmware(firmware_path):  
     d = get_programmable_devices()[0]
