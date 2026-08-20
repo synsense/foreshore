@@ -1,4 +1,3 @@
-import sys
 import os
 import sys
 import json
@@ -22,15 +21,16 @@ class XyloExperimentXyloSim(XyloExperiment):
 
         Args:
             test_type (str): indicates which object from Xylo will be used for the experiemnt (xyloSim, xyloSamna, or xyloMonitor)
+            device_type (str): indicates which device the user wants to use for deploymetn (XyloA2 or XyloA3)
             model_path (str): path to the trained model specifications and checkpoints
             checkpoint_name (str): name of the checkpoints file 
             output_mode (str, optional): mode in which the Xylo object will be set to ("Spike" or "Vmem"). Default "Spike".
             thrs (list, optional): List of thresholds to set for each of the output neurons in the model. Default None.
         """
         super().__init__(test_type, device_type, model_path, checkpoint_name,output_mode,thrs)
-        self.device_type = device_type
-        # Set operation mode to Accelerated time
-        self.set_operation_mode()
+        # Set operation mode to Accelerated time for XyloA3
+        if self.device_type == 'XyloA3':
+            self.set_operation_mode()
         self.set_up()
 
     def set_operation_mode(self):
@@ -135,6 +135,7 @@ class XyloExperimentXyloSamna(XyloExperiment):
 
         Args:
             test_type (str): indicates which object from Xylo will be used for the experiemnt (xyloSim, xyloSamna, or xyloMonitor)
+            device_type (str): indicates which device the user wants to use for deploymetn (XyloA2 or XyloA3)
             model_path (str): path to the trained model specifications and checkpoints
             checkpoint_name (str): name of the checkpoints file 
             output_mode (str, optional): mode in which the Xylo object will be set to ("Spike" or "Vmem"). Default "Spike".
@@ -142,7 +143,6 @@ class XyloExperimentXyloSamna(XyloExperiment):
 
         """
         super().__init__(test_type, model_path, checkpoint_name,output_mode,thrs)
-        self.device_type = device_type
         # Set operation mode to Accelerated time
         self.set_operation_mode()
         self.set_up()
@@ -252,6 +252,7 @@ class XyloExperimentXyloMonitor(XyloExperiment):
 
         Args:
             test_type (str): indicates which object from Xylo will be used for the experiemnt (xyloSim, xyloSamna, or xyloMonitor)
+            device_type (str): indicates which device the user wants to use for deploymetn (XyloA2 or XyloA3)
             model_path (str): path to the trained model specifications and checkpoints
             checkpoint_name (str): name of the checkpoints file 
             output_mode (str, optional): mode in which the Xylo object will be set to ("Spike" or "Vmem"). Default "Spike".
@@ -260,7 +261,6 @@ class XyloExperimentXyloMonitor(XyloExperiment):
 
         """
         super().__init__(test_type, device_type, model_path, checkpoint_name,output_mode,thrs)
-        self.device_type = device_type
         self.main_clk_rate=main_clk_rate
         # Set operation mode to Real time
         self.set_operation_mode()
