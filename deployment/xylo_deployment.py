@@ -1,6 +1,7 @@
 import os
 import sys
 import json
+import time
 import samna
 import numpy as np
 from pathlib import Path
@@ -144,7 +145,7 @@ class XyloExperimentXyloSamna(XyloExperiment):
             thrs (list, optional): List of thresholds to set for each of the output neurons in the model. Default None.
 
         """
-        super().__init__(test_type, model_path, checkpoint_name,output_mode,thrs)
+        super().__init__(test_type, device_type, model_path, checkpoint_name,output_mode,thrs)
         # Set operation mode to Accelerated time
         self.set_operation_mode()
         self.set_up()
@@ -306,15 +307,43 @@ class XyloExperimentXyloMonitor(XyloExperiment):
     def set_up(self, divisive_norm):
         """
         Sets XyloMonitor.
+        
+        Args:
+            divisive_norm (bool): If True, divisive normalization will be active in xyloMonitor (See XyloMonitor from Rockpool for more info)
         """
+        self.read_board()
+        # Configure XyloMonitor board
+        print("Configuring XyloMonitor, please do not disturb the board and avoid making noise")
         # Import the XyloMonitor that corresponds to the device type
         if self.device_type == 'XyloA2':
             from rockpool.devices.xylo.syns61201 import XyloMonitor
+            # Set up XyloMonitor object for XyloA2
+            self.Xmod = XyloMonitor(device=self.xylo_board,
+                        config=self.xylo_conf, 
+                        dt=self.model_dt,
+                        output_mode=self.output_mode,
+                        amplify_level='mid',
+                        main_clk_rate = int(self.main_clk_rate*1e6),
+                        hibernation_mode=False,
+                        divisive_norm=divisive_norm,
+                        auto_calibrate=False,
+                    )
+            # We wait extra 40 seconds to make sure the board has time to get the proper backgorund statistics
+            time.sleep(40)
+
         elif self.device_type == 'XyloA3':
             from rockpool.devices.xylo.syns65302 import XyloMonitor
-        # Connect to xylohdk
-        self.Xmod = XyloMonitor(main_clk_rate=self.main_clk_rate,device=self.xylo_board,config=self.xylo_conf,dt=self.model_dt, 
-                                output_mode=self.output_mode,dn_active=divisive_norm)
+            # Set up XyloMonitor object for XyloA3
+            self.Xmod = XyloMonitor(device=self.xylo_board,
+                                    config=self.xylo_conf,
+                                    output_mode=self.output_mode,
+                                    dt=self.model_dt,
+                                    main_clk_rate=self.main_clk_rate,
+                                    hibernation_mode=False,
+                                    dn_active=divisive_norm)
+        
+    
+
         
     def load_input_data(self,input_path):
         """
@@ -336,17 +365,15 @@ class XyloExperimentXyloMonitor(XyloExperiment):
 
         self.labels = np.asarray(self.labels).astype(int)
 
-    def run(self,divisive_norm,record_power, verbose=False):
+    def run(self,record_power, verbose=False):
         """
         Reads the cofig.json file with the demo audio paths, plays each audio, 
         records the outut with xyloMonitor, and gets an output prediction.
 
         Args:
-            divisive_norm (bool): If True, divisive normalization will be active in xyloMonitor (See XyloMonitor from Rockpool for more info)
             record_power (bool): If True, a dictionary of power measurements will be available after each run
             verbose (bool, optional): If True, the true label of the played audio and output prediction of the model will be displayed. Default False.
         """
-        self.read_board()
         self.results = {}
         self.recording_info = {}
         self.predictions, self.spike_activity, self.latencies = [],[],[]
@@ -361,12 +388,10 @@ class XyloExperimentXyloMonitor(XyloExperiment):
             duration, wave_obj = get_wave_object(test_file)
             N = int((duration)/self.model_dt)
             sim_input_data = np.zeros((N,16))
-            # Create XyloMonitor object
-            self.set_up(divisive_norm)
+
             play_obj = wave_obj.play()        
             out, _, rec = self.Xmod.evolve(input_data = sim_input_data,record=False,record_power=record_power)
             play_obj.wait_done()
-            del self.Xmod
 
             prediction = self.predict(out=out,output_mode=self.output_mode,record_power=record_power,rec=rec)
             if verbose:
