@@ -29,15 +29,17 @@ class XyloExperimentXyloSim(XyloExperiment):
         """
         super().__init__(test_type, device_type, model_path, checkpoint_name,output_mode,thrs)
         # Set operation mode to Accelerated time for XyloA3
-        if self.device_type == 'XyloA3':
-            self.set_operation_mode()
+        self.set_operation_mode()
         self.set_up()
 
     def set_operation_mode(self):
         """
-        Sets operation mode of the xylo configuration to Accelerated Time 
+        Sets operation mode of the xylo configuration to Accelerated Time only for XyloA3
         """
-        self.xylo_conf.operation_mode = samna.xyloAudio3.OperationMode.AcceleratedTime
+        if self.device_type == 'XyloA2':
+            pass
+        elif self.device_type == 'XyloA3':
+            self.xylo_conf.operation_mode = samna.xyloAudio3.OperationMode.AcceleratedTime
 
     def generate_save_name(self, experiment_tag=None):
         """
@@ -62,7 +64,7 @@ class XyloExperimentXyloSim(XyloExperiment):
         # Import the XyloSim that corresponds to the device type
         if self.device_type == 'XyloA2':
             from rockpool.devices.xylo.syns61201 import XyloSim
-        elif self.device == 'XyloA3':
+        elif self.device_type == 'XyloA3':
             from rockpool.devices.xylo.syns65302 import XyloSim
         # Pass xyloconfig to samna object
         self.Xmod = XyloSim.from_config(config=self.xylo_conf, dt=self.model_dt,output_mode=self.output_mode)
@@ -151,7 +153,11 @@ class XyloExperimentXyloSamna(XyloExperiment):
         """
         Sets operation mode of the xylo configuration to Accelerated Time 
         """
-        self.xylo_conf.operation_mode = samna.xyloAudio3.OperationMode.AcceleratedTime
+        if self.device_type == 'XyloA2':
+            self.xylo_conf.operation_mode = samna.xyloAudio2.OperationMode.AcceleratedTime
+        elif self.device_type == 'XyloA3':
+            self.xylo_conf.operation_mode = samna.xyloAudio3.OperationMode.AcceleratedTime
+        
 
     def generate_save_name(self, experiment_tag=None):
         """
@@ -174,7 +180,7 @@ class XyloExperimentXyloSamna(XyloExperiment):
         # Import the XyloSamna that corresponds to the device type
         if self.device_type == 'XyloA2':
             from rockpool.devices.xylo.syns61201 import XyloSamna
-        elif self.device == 'XyloA3':
+        elif self.device_type == 'XyloA3':
             from rockpool.devices.xylo.syns65302 import XyloSamna        
         # Connect to xylohdk
         xylo_board = find_xylo(self.device_type)
@@ -276,7 +282,11 @@ class XyloExperimentXyloMonitor(XyloExperiment):
         """
         Sets operation mode of the xylo configuration to Real Time 
         """
-        self.xylo_conf.operation_mode = samna.xyloAudio3.OperationMode.RealTime
+        if self.device_type == 'XyloA2':
+            self.xylo_conf.operation_mode = samna.xyloAudio2.OperationMode.RealTime
+        elif self.device_type == 'XyloA3':
+            self.xylo_conf.operation_mode = samna.xyloAudio3.OperationMode.RealTime
+            
 
     def generate_save_name(self, experiment_tag=None):
         """
@@ -300,7 +310,7 @@ class XyloExperimentXyloMonitor(XyloExperiment):
         # Import the XyloMonitor that corresponds to the device type
         if self.device_type == 'XyloA2':
             from rockpool.devices.xylo.syns61201 import XyloMonitor
-        elif self.device == 'XyloA3':
+        elif self.device_type == 'XyloA3':
             from rockpool.devices.xylo.syns65302 import XyloMonitor
         # Connect to xylohdk
         self.Xmod = XyloMonitor(main_clk_rate=self.main_clk_rate,device=self.xylo_board,config=self.xylo_conf,dt=self.model_dt, 
