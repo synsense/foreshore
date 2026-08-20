@@ -1,5 +1,5 @@
-import sys
 import os
+import sys
 import numpy as np
 from pathlib import Path
 from torch import from_numpy
@@ -12,9 +12,6 @@ from utils.model_validation_utils import load_ckpt_into_backbone, most_active_pr
 from utils.model_validation_utils import confmat_elements
 
 repo_path = str(Path(__file__).parent.parent)
-
-# TODO
-# Add note about repo_path and structure of the folders (experiments, validated results etc)
 
 class XyloExperiment:
     """
@@ -33,6 +30,7 @@ class XyloExperiment:
 
         Args:
             test_type (str): indicates which object from Xylo will be used for the experiemnt (xyloSim, xyloSamna, or xyloMonitor)
+            device_type (str): indicates which device the user wants to use for deploymetn (XyloA2 or XyloA3)
             model_path (str): path to the trained model specifications and checkpoints
             checkpoint_name (str): name of the checkpoints file 
             output_mode (str): mode in which the Xylo object will be set to ("Spike" or "Vmem")
