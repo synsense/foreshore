@@ -148,12 +148,10 @@ test/numpy_test/data/
 TensorBoardLogs/*
 etc/*
 config/others/*
-config/AFESim_reference/*
 *.npy
 notebooks/*
 
 *.zip
 *.wav
-Xylo_experiments/*.wav
 **/*.png
-Xylo_demo/checkpoints/*
+debugging/Figures/*
