@@ -26,5 +26,5 @@ afe_chirp_exp.evolve_afe(mode='AFESim')
 afe_chirp_exp.evolve_afe(mode='AFESamna')
 
 # ---------------------------------------- PLOT COMPARISSON ---------------------------------------- #
-figure = afe_chirp_exp.plot_comparison(save_fig=False)
+figure = afe_chirp_exp.plot_comparison(save_fig=True)
 plt.show()
