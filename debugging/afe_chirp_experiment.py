@@ -4,6 +4,7 @@ import sys
 import numpy as np
 from pathlib import Path
 from scipy.io import wavfile
+import matplotlib.pyplot as plt
 repo_path= str(Path(__file__).parent.parent)
 debug_path = str(Path(__file__).parent)
 sys.path.append(debug_path)
@@ -11,7 +12,6 @@ from chirp_gen import ChirpGen
 sys.path.append(repo_path)
 from utils.xylohdk_utils import find_xylo
 from utils.audio_test_utils import get_wave_object
-
 
 dt_AFE_xyloA3 = 0.009994
 dt_AFE_xyloA2 = 0.01
@@ -58,7 +58,7 @@ class AFE_chirp_experiment():
     Analog font-end of xylo board. This experiment requires a XyloAudio board connected to your machine.
 
     """
-    def __init__(self, device_type, duration_input_signal=2, add_silence_period=False):
+    def __init__(self, device_type, duration_input_signal=2, add_silence_period=False,experiment_tag=None):
         """
         Instantiates AFE_chirp_experiment
         Args:
@@ -73,6 +73,7 @@ class AFE_chirp_experiment():
         self.num_bits_Q=CHIRP_PARAMETERS['num_bits_Q']
 
         self.prepare_folders()
+        self.generate_chirp_file_name_tag(experiment_tag=experiment_tag)
         # Load or generate chirp data
         self.load_data(add_silence_period=add_silence_period)
         # Initiaize AFESim and AFESamna objects
@@ -97,8 +98,12 @@ class AFE_chirp_experiment():
         self.input_data_path = input_data_path
         self.output_path=output_path
         
-    def generate_chirp_file_name_tag(self):
-        self.filename_tag = f"_fs{self.fs}_fmin{self.fmin}_fmax{self.fmax}_duration_{self.duration_input_signal}.wav"
+    def generate_chirp_file_name_tag(self,experiment_tag):
+        filename = f"_fs{self.fs}_fmin{self.fmin}_fmax{self.fmax}_duration_{self.duration_input_signal}"
+        if experiment_tag:
+            filename+=experiment_tag
+        filename+=".wav"
+        self.filename_tag=filename
     
     def prepare_input_data(self):
         wav_filename = "chirp_signal" + self.filename_tag
@@ -182,7 +187,7 @@ class AFE_chirp_experiment():
         # Save AFESim results
         afesim_filename = "AFESim_chirp_test_results" + self.filename_tag
         np.save(os.path.join(self.output_path, afesim_filename), afesim_spikes)
-        print(f"AFESim chirp test with fmin:{fmin}, fmax:{fmax}, completed")
+        print(f"AFESim chirp test with fmin:{self.fmin}, fmax:{self.fmax}, completed")
 
     def evolve_afesamna(self):
         duration, wave_obj = get_wave_object(audio_input_file=None, direct_data=self.input_data)
@@ -197,7 +202,7 @@ class AFE_chirp_experiment():
         afesamna_filename = "AFESamna_chirp_test_results" + self.filename_tag
         np.save(os.path.join(self.output_path, afesamna_filename), afesamna_spikes)
             
-        print(f"AFESamna chirp test with fmin:{fmin}, fmax:{fmax}, completed")
+        print(f"AFESamna chirp test with fmin:{self.fmin}, fmax:{self.fmax}, completed")
         
     def evolve_afe(self, mode='AFESim'):
         if mode=='AFESim':
@@ -206,3 +211,91 @@ class AFE_chirp_experiment():
             self.evolve_afesamna()
         else:
             raise ValueError("Unrecognized afe mode, only supporting AFESamna or AFESim") 
+        
+    def plot_comparison(self,save_fig=False,min_spikes=0, max_spikes=14,normalize = False):
+
+        afesim_filename = "AFESim_chirp_test_results" + self.filename_tag
+        afesamna_filename = "AFESamna_chirp_test_results" + self.filename_tag
+        afe_sim_sample=np.load(os.path.join(self.output_path, afesim_filename))
+        afe_samna_sample=np.load(os.path.join(self.output_path, afesamna_filename))
+
+        ch_sum_afe_sim = np.sum(afe_sim_sample, axis =0)
+        ch_sum_afe_samna = np.sum(afe_samna_sample, axis =0)
+
+
+        # -------------------------Figure settings -------------------------------- #
+        ytick_labels = np.arange(16)
+        figure_size = (15,5)
+        # figure colors
+        fig_colors = ["#0066cc","#730099"]
+        # font sizes 
+        fig_label_size = 12
+        # columns and rows
+        fig_columns = 3
+        fig_rows = 1
+
+        # ---------------------------------Figure  --------------------------------- #
+        figure, axs = plt.subplots(fig_rows,
+                        fig_columns,
+                        figsize=figure_size,
+                        facecolor='white')
+
+        # set the spacing between subplots
+        figure.subplots_adjust(left=0.1, wspace=0.2, hspace=0.4)
+
+        # ----------------------------------- #
+        # AFEsim
+        # ----------------------------------- #
+        image = axs[0].imshow(afe_sim_sample.T,
+                              vmin = min_spikes,
+                              vmax = max_spikes,
+                              aspect='auto')
+        axs[0].figure.colorbar(image)
+        axs[0].set_title("AFESim", fontsize = fig_label_size)
+
+        # ----------------------------------- #
+        # AFESamna
+        # ----------------------------------- #
+        # if afe_rec_tool == "rockpool" :
+        image = axs[1].imshow(afe_samna_sample.T,
+                              vmin = min_spikes,
+                              vmax = max_spikes,
+                              aspect='auto')
+        axs[1].figure.colorbar(image)
+        axs[1].set_title("AFESamna", fontsize = fig_label_size)
+
+        # ----------------------------------- #
+        # Activity comparison
+        # ----------------------------------- #
+        if normalize:
+            axs[2].plot(ch_sum_afe_sim[::-1]/np.max(ch_sum_afe_sim),ytick_labels, label = "AFESim", color = fig_colors[0])
+            axs[2].plot(ch_sum_afe_samna[::-1]/np.max(ch_sum_afe_samna),ytick_labels, label = "AFESamna", color = fig_colors[1])
+        else:   
+            axs[2].plot(ch_sum_afe_sim[::-1],ytick_labels, label = "AFESim", color = fig_colors[0])
+            axs[2].plot(ch_sum_afe_samna[::-1],ytick_labels, label = "AFESamna", color = fig_colors[1])
+
+        axs[2].legend(frameon=True, facecolor = "white",framealpha=1)
+        axs[2].set_title("Power comparison", fontsize = fig_label_size)
+        axs[2].set_xlabel("Spike sum", fontsize = fig_label_size)
+        axs[2].spines[['right', 'top']].set_visible(False)
+        axs[2].set_yticks(range(16))
+        axs[2].set_yticklabels(ytick_labels[::-1], fontsize = fig_label_size-2)
+
+        # ----------------------------------- #
+        # Tick params
+        # ----------------------------------- #
+        for j in range(fig_columns):
+            axs[j].set_ylabel('AFE channels',fontsize = fig_label_size)
+            axs[j].grid(axis ="y", color="k", alpha = 0.5)
+            if j != 2:
+                axs[j].set_yticks(range(16))
+                axs[j].set_yticklabels(ytick_labels, fontsize = fig_label_size-2)
+                axs[j].set_xlabel('Time steps',fontsize = fig_label_size)
+
+        fig_name="chirp"+self.filename_tag
+        plt.suptitle(fig_name, fontsize = fig_label_size)
+        if save_fig:
+            plt.savefig(f"Figures/{fig_name}")
+
+        return figure
+
