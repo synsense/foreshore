@@ -32,14 +32,14 @@ def generate_single_freq_signal(duration, fs, period, main_freq,num_bits_Q,relat
     return sin_signal_q, t_vec
 
 # ------------------------------------------------  Get audio object ------------------------------------------------ #  
-def get_wave_object(test_file, direct_data = None): 
+def get_wave_object(audio_input_file, direct_data = None): 
         ''' This function gets an audio file, calculates its bytes per minute
             and returns the wav object to be playerd, together with its duration
             Alternatively, one can give the array and sample rate in case the file
             is not stored as a wavfile. 
 
             Args:
-                test_file (path): path to the .wav object 
+                audio_input_file (path): path to the .wav object 
                 direct_data (Tuple): if not None, the array data and its sampling frequency should be passed as a tupple
 
             Returns:
@@ -47,10 +47,10 @@ def get_wave_object(test_file, direct_data = None):
                 wave_obj: audio object to be played 
 
         '''
-        if direct_data:
+        if direct_data is not None:
              data, sample_rate  = direct_data
         else:
-            sample_rate, data = wavfile.read(test_file)
+            sample_rate, data = wavfile.read(audio_input_file)
 
         duration = int(len(data)/sample_rate) # in seconds
         n = data.ndim
