@@ -20,6 +20,7 @@ AFESIM_A2_PARAMETERS = {'max_spike_per_raster_period' : 15,
                         'add_noise':True,
                         'add_offset' :True,
                         'add_mismatch' : True,
+                        'dt':dt_AFE_xyloA2,
                         }
 
 AFESIM_A3_PARAMETERS = {'spike_gen_mode':'divisive_norm',
@@ -27,6 +28,7 @@ AFESIM_A3_PARAMETERS = {'spike_gen_mode':'divisive_norm',
                         'fixed_threshold_vec':None,
                         'rate_scale_factor' :63,
                         'low_pass_averaging_window' : 84e-3,
+                        'dt':dt_AFE_xyloA3,
                         }
 
 # ----------------------------------------- AFESAMNA PARAMETERS ----------------------------------------- #
@@ -95,21 +97,27 @@ class AFE_chirp_experiment():
         output_path=os.path.join(test_results_path, "results")
         if not os.path.exists(output_path):
             os.mkdir(output_path)
+        # Prepare figures path
+        fig_path=os.path.join(test_results_path, "Figures")
+        if not os.path.exists(fig_path):
+            os.mkdir(fig_path)
         self.input_data_path = input_data_path
         self.output_path=output_path
-        
+        self.fig_path=fig_path
+
     def generate_chirp_file_name_tag(self,experiment_tag):
-        filename = f"_fs{self.fs}_fmin{self.fmin}_fmax{self.fmax}_duration_{self.duration_input_signal}"
+        filename = f"_fs{int(self.fs)}_fmin{self.fmin}_fmax{self.fmax}_duration_{self.duration_input_signal}"
         if experiment_tag:
-            filename+=experiment_tag
-        filename+=".wav"
+            filename=filename+"_"+experiment_tag
         self.filename_tag=filename
     
     def prepare_input_data(self):
-        wav_filename = "chirp_signal" + self.filename_tag
-        input_data_path = os.path.join(self.input_data_path,wav_filename)
+        wav_filename = "chirp_signal" + self.filename_tag + ".wav"
+        input_data_filename = os.path.join(self.input_data_path,wav_filename)
 
-        if not os.path.exists(self.input_data_path):
+        if not os.path.exists(input_data_filename):
+            "Chirp test data not found on the input path"
+            "Generating chirp data..."
             # generate the chirp signal
             chirpgen = ChirpGen(num_bits_Q=self.num_bits_Q,
                                 fmin=self.fmin,
@@ -117,17 +125,17 @@ class AFE_chirp_experiment():
                                 period=self.duration_input_signal,
                                 fs=self.fs,
                                 )
-            _,_, data_filename = chirpgen(filename=input_data_path, duration=self.duration_input_signal)
+            _,_, data_filename = chirpgen(filename=input_data_filename, duration=self.duration_input_signal)
+            
             return data_filename
+        else:
+            self.chirp_data = input_data_filename
+            return input_data_filename
+
     
     def load_data(self,add_silence_period):
-        try:
-            sample_rate, data = wavfile.read(self.input_data_path) 
-        except:
-            "Chirp test data not found on the input path"
-            "Generating chirp data..."
-            data_filename = self.prepare_input_data()
-            sample_rate, data = wavfile.read(data_filename) 
+        data_filename = self.prepare_input_data()
+        sample_rate, data = wavfile.read(data_filename) 
         
         if add_silence_period:
             silence_period = np.zeros(sample_rate)
@@ -142,7 +150,7 @@ class AFE_chirp_experiment():
         if self.device_type == 'XyloA2':
             from rockpool.devices.xylo.syns61201.afe_sim_empirical import AFESim
             self.afesim = AFESim(fs=self.fs,
-                                raster_period=self.dt_AFE,
+                                raster_period=AFESIM_A2_PARAMETERS['dt'],
                                 add_noise= AFESIM_A2_PARAMETERS['add_noise'],
                                 add_offset= AFESIM_A2_PARAMETERS['add_offset'],
                                 add_mismatch= AFESIM_A2_PARAMETERS['add_mismatch'],
@@ -153,10 +161,10 @@ class AFE_chirp_experiment():
             from rockpool.devices.xylo.syns65302 import AFESimExternal
             self.afesim = AFESimExternal.from_specification(spike_gen_mode=AFESIM_A3_PARAMETERS['spike_gen_mode'],
                                                             dn_EPS=AFESIM_A3_PARAMETERS['dn_EPS'],
-                                                            fixed_threshold_vec=AFESIM_A3_PARAMETERS['fixed_threshold'],
+                                                            fixed_threshold_vec=AFESIM_A3_PARAMETERS['fixed_threshold_vec'],
                                                             rate_scale_factor=AFESIM_A3_PARAMETERS['rate_scale_factor'],
                                                             low_pass_averaging_window=AFESIM_A3_PARAMETERS['low_pass_averaging_window'], 
-                                                            dt=self.dt_AFE)
+                                                            dt=AFESIM_A3_PARAMETERS['dt'])
 
     def init_AFESamna(self):
         # Find xylo board
@@ -170,6 +178,7 @@ class AFE_chirp_experiment():
                                      auto_calibrate=AFESAMNA_A2_PARAMETERS['auto_calibrate'],
                                      amplify_level=AFESAMNA_A2_PARAMETERS['amplify_level'],
                                      hibernation_mode=AFESAMNA_A2_PARAMETERS['hibernation_mode'])
+            self.dt_AFE=AFESAMNA_A2_PARAMETERS['dt']
                                 
 
         elif self.device_type == 'XyloA3':
@@ -180,6 +189,7 @@ class AFE_chirp_experiment():
                                      hibernation_mode=AFESAMNA_A3_PARAMETERS['hibernation_mode'],
                                      divisive_norm=AFESAMNA_A3_PARAMETERS['divisive_norm'],
                                      )
+            self.dt_AFE=AFESAMNA_A3_PARAMETERS['dt']
 
     def evolve_afesim(self):
         afesim_spikes,_,_ = self.afesim((self.input_data, self.sample_rate))
@@ -190,7 +200,7 @@ class AFE_chirp_experiment():
         print(f"AFESim chirp test with fmin:{self.fmin}, fmax:{self.fmax}, completed")
 
     def evolve_afesamna(self):
-        duration, wave_obj = get_wave_object(audio_input_file=None, direct_data=self.input_data)
+        duration, wave_obj = get_wave_object(audio_input_file=None, direct_data=(self.input_data,self.sample_rate))
         num_time_steps = int(duration/self.dt_AFE)  
         play_obj = wave_obj.play()
         afesamna_spikes, _, _ = self.afesamna.evolve(np.zeros([0, num_time_steps, 0]), record=True)
@@ -214,8 +224,8 @@ class AFE_chirp_experiment():
         
     def plot_comparison(self,save_fig=False,min_spikes=0, max_spikes=14,normalize = False):
 
-        afesim_filename = "AFESim_chirp_test_results" + self.filename_tag
-        afesamna_filename = "AFESamna_chirp_test_results" + self.filename_tag
+        afesim_filename = "AFESim_chirp_test_results" + self.filename_tag + ".npy"
+        afesamna_filename = "AFESamna_chirp_test_results" + self.filename_tag +".npy"
         afe_sim_sample=np.load(os.path.join(self.output_path, afesim_filename))
         afe_samna_sample=np.load(os.path.join(self.output_path, afesamna_filename))
 
@@ -269,7 +279,7 @@ class AFE_chirp_experiment():
         # ----------------------------------- #
         if normalize:
             axs[2].plot(ch_sum_afe_sim[::-1]/np.max(ch_sum_afe_sim),ytick_labels, label = "AFESim", color = fig_colors[0])
-            axs[2].plot(ch_sum_afe_samna[::-1]/np.max(ch_sum_afe_samna),ytick_labels, label = "AFESamna", color = fig_colors[1])
+            axs[2].plot(ch_sum_afe_samna[::-1]/np.max(ch_sum_afe_samna),ytick_labels, label = f"AFESamna ({self.device_type})", color = fig_colors[1])
         else:   
             axs[2].plot(ch_sum_afe_sim[::-1],ytick_labels, label = "AFESim", color = fig_colors[0])
             axs[2].plot(ch_sum_afe_samna[::-1],ytick_labels, label = "AFESamna", color = fig_colors[1])
@@ -292,10 +302,10 @@ class AFE_chirp_experiment():
                 axs[j].set_yticklabels(ytick_labels, fontsize = fig_label_size-2)
                 axs[j].set_xlabel('Time steps',fontsize = fig_label_size)
 
-        fig_name="chirp"+self.filename_tag
+        fig_name="chirp"+self.filename_tag+f"_{self.device_type}"
         plt.suptitle(fig_name, fontsize = fig_label_size)
         if save_fig:
-            plt.savefig(f"Figures/{fig_name}")
+            plt.savefig(os.path.join(self.fig_path,fig_name))
 
         return figure
 
