@@ -38,9 +38,11 @@ from pytorch_lightning.cli import (
 )
 
 from data_module import RaresoundsDataModule
-from training_module import TrainingRockpoolModule
+from training_module import ThresholdSweep
 
 CONFIG_NAME = os.path.join("config", "train.yaml")
+CONFIG_NAME = os.path.join("config", "train_thunder_release.yaml")
+
 CONFIG_PATH = os.path.join(os.path.dirname(__file__), CONFIG_NAME)
 
 torch.set_float32_matmul_precision("medium")
@@ -63,10 +65,27 @@ class SaveConfigCallbackMLFlow(SaveConfigCallback):
         )
         shutil.move(config_source, config_destination)
 
+    def on_fit_start(self, trainer:Trainer, pl_module: LightningModule):
+        data_module = trainer.datamodule
+
+        data_file = os.path.join(
+            trainer.log_dir,
+            trainer.logger.experiment_id,
+            trainer.logger.run_id,
+            "data.txt",
+        )
+
+        with open(data_file, "w") as f:
+            if data_module.direct_cached_data is not None:
+                f.write(f"direct_cached_data={data_module.direct_cached_data}\n")
+            else:
+                f.write(f"cache_path={data_module.cache_path}\n")
+                f.write(f"cache_id={data_module.cache_id}\n")
+
 
 def cli_main(args: Optional[List[str]] = None):
     cli = LightningCLI(
-        model_class=TrainingRockpoolModule,
+        model_class=ThresholdSweep,
         datamodule_class=RaresoundsDataModule,
         save_config_callback=SaveConfigCallbackMLFlow,
         args=args,
@@ -75,6 +94,7 @@ def cli_main(args: Optional[List[str]] = None):
 
 if __name__ == "__main__":
     if sys.gettrace():
-        cli_main(args=["fit", "--config", CONFIG_PATH])
+        config_path = CONFIG_PATH
+        cli_main(args=["fit", "--config", config_path])
     else:
         cli_main()
