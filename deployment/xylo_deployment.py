@@ -10,6 +10,7 @@ sys.path.append(str(repo_path))
 from utils.xylohdk_utils import find_xylo
 from deployment.xylo_experiment import XyloExperiment
 from utils.audio_test_utils import get_wave_object
+from data_preparation.prepare_evaluation_data import prepare_evaluation_data
 
 class XyloExperimentXyloSim(XyloExperiment):
     """
@@ -82,12 +83,27 @@ class XyloExperimentXyloSim(XyloExperiment):
         Args:
             input_path (str, optional): specific path for the input data created by the user. Defaults to None.
         """
-        if not input_path:
-            try:
-                input_data_folder = os.path.join(self.model_path, f"{self.partition}_data/")
-                input_filename = os.path.join(input_data_folder,f"{self.partition}_input_AFESim_data.npy")
+        if input_path is None:
+            # Find data.txt file
+            data_txt_file = os.path.join(self.model_path, "data.txt")
+            # Find or create data path
+            input_data_folder = os.path.join(self.model_path, f"data/")
+            if not os.path.exists(input_data_folder):
+                os.mkdir(input_data_folder)
+            # Find or create input data 
+            input_filename = os.path.join(input_data_folder,f"{self.partition}_input_data.npy")
+
+            if os.path.exists(input_filename):
+               data = np.load(input_filename, allow_pickle=True).item() 
+            elif os.path.exists(data_txt_file):
+                f"The input data for {self.partition} has not been generated\n" +\
+                f"Generating {self.partition} data from data.txt..."
+                prepare_evaluation_data(txt_file=data_txt_file, 
+                                        partition=self.partition, 
+                                        model_path=self.model_path)
+
                 data = np.load(input_filename, allow_pickle=True).item()
-            except:
+            else:
                 "Input data path not found, please provide an input_path as input \n" +\
                  "or make sure your data is located under model_path/val_data/val_input_AFESim_data.npy"
         else:
