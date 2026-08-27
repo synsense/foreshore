@@ -38,12 +38,13 @@ class XyloExperiment:
         """
         self.test_type = test_type
         self.model_path = model_path
+        self.device_type = device_type
         self.results_save_path = self.set_save_path()
         self.partition = 'val'
         self.output_mode=output_mode
         self.checkpoint_name = checkpoint_name
         self.load_model(thrs=thrs)
-        self.device_type = device_type
+
 
     def set_save_path(self):
         """
@@ -120,8 +121,9 @@ class XyloExperiment:
         spec = mapper(model.as_graph(), weight_dtype='float', threshold_dtype='float', dash_dtype='float')
         spec.update(q.channel_quantize(**spec))
         # Save the original quantized thresholds
-        with open(os.path.join(self.model_path,"original_quantized_thr.txt", "a")) as f:
-            f.write(spec['threshold_out'])
+        with open(os.path.join(self.model_path, "original_quantized_thr.txt"), "a") as f:
+            f.write(",".join(map(str, spec["threshold_out"])) + "\n")
+
         # Rewrite the thresholds if given new thresholds
         if thrs:
             assert len(thrs) == len(spec['threshold_out']), "thr_out should be a list with one threhsold per output neuron"
