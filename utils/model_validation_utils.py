@@ -69,7 +69,7 @@ def load_ckpt_into_backbone(path_to_ckpt:str,ckpt:str,reset_json:bool=False):
     # pass the model to the init parameters
     init_params['neuron_model'] = N_mod
     # read threshold_out from checkpoint and pass to init parameters
-    best_th = float(ckpt.split('th=')[-1].split('.ckpt')[0])
+    best_th = float(ckpt.split('th=')[-1].split('.pt')[0])
     init_params['output'] = 'spikes'
     init_params['threshold_out'] = best_th
 
@@ -81,8 +81,7 @@ def load_ckpt_into_backbone(path_to_ckpt:str,ckpt:str,reset_json:bool=False):
         model.load(json_ckpt)
     else:
         # loading the trained checkpoint from pytorch-lightning training pipeline
-        trained_ckpt = torch.load(path_to_ckpt + ckpt, map_location=torch.device('cpu'))
-        trained_state_dict = trained_ckpt['state_dict']
+        trained_state_dict = torch.load(path_to_ckpt + ckpt, map_location=torch.device('cpu'))
         # getting back the json dictionary
         json_ckpt = get_json_ckpt(state_dict=trained_state_dict,replace_with_liftorch=replace_with_liftorch)
         model.load_state_dict(json_ckpt)
