@@ -20,8 +20,8 @@ new_thrs = [500, 200, 600, 420] #None
 
 # ------------------------------------------- MODEL PATHS ------------------------------------------- #
 # Model train with backgorund and only high SNR samples
-model_path = os.path.join(repo_path,"experiments/trained_checkpoints/ba641d5f5e714a08b4b801d4b1fa919f/")
-trained_model = "checkpoints/th=0.70.ckpt"
+model_path = os.path.join(repo_path,"experiments/trained_checkpoints/729129497103821540/f6130c543f0c474182812fef1feffcee/")
+trained_model = "checkpoints/epoch=01-acc_macro=0.4328-th=0.60.pt"
 
 # -------------------------------------------- RUN TEST --------------------------------------------- #
 xylo_experiment = XyloExperimentXyloSim(test_type=test_type, 
