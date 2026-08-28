@@ -121,8 +121,10 @@ class XyloExperiment:
         spec = mapper(model.as_graph(), weight_dtype='float', threshold_dtype='float', dash_dtype='float')
         spec.update(q.channel_quantize(**spec))
         # Save the original quantized thresholds
-        with open(os.path.join(self.model_path, "original_quantized_thr.txt"), "a") as f:
-            f.write(",".join(map(str, spec["threshold_out"])) + "\n")
+        original_thr_path = os.path.join(self.model_path, "original_quantized_thr.txt")
+        if os.path.exists(original_thr_path)==False:
+            with open(original_thr_path, "a") as f:
+                f.write(",".join(map(str, spec["threshold_out"])) + "\n")
 
         # Rewrite the thresholds if given new thresholds
         if thrs:
