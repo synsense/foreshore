@@ -51,7 +51,7 @@ class XyloExperimentXyloSim(XyloExperiment):
             experiment_tag (str, optional): Additional tag to add to the results filename. Defaults to None.
         """
 
-        self.results_name_file = f"xylosim_{self.output_mode}_{self.partition}_chquantize_th_out"
+        self.results_name_file = f"xylosim_{self.device_type}_{self.output_mode}_{self.partition}_chquantize_th_out"
         # Add the thresholds used in the experiment to the name
         for th in self.thr_out:
             self.results_name_file+= f"_{th}"
@@ -184,7 +184,7 @@ class XyloExperimentXyloSamna(XyloExperiment):
             experiment_tag (str, optional): Additional tag to add to the results filename. Defaults to None.
         """
         # Set results name to xylosamna
-        self.results_name_file = f"xylosamna_{self.output_mode}_{self.partition}_chquantize_th_out"
+        self.results_name_file = f"xylosamna_{self.device_type}_{self.output_mode}_{self.partition}_chquantize_th_out"
         for th in self.thr_out:
             self.results_name_file+= f"_{th}"
         if experiment_tag:
@@ -216,13 +216,27 @@ class XyloExperimentXyloSamna(XyloExperiment):
         Args:
             input_path (str, optional): specific path for the input data created by the user. Defaults to None.
         """
-        # Input data paths
-        if not input_path:
-            try:
-                input_data_folder = os.path.join(self.model_path, f"{self.partition}_data/")
-                input_filename = os.path.join(input_data_folder,f"{self.partition}_input_AFESim_data.npy")
+        if input_path is None:
+            # Find data.txt file
+            data_txt_file = os.path.join(self.model_path, "data.txt")
+            # Find or create data path
+            input_data_folder = os.path.join(self.model_path, f"data/")
+            if not os.path.exists(input_data_folder):
+                os.mkdir(input_data_folder)
+            # Find or create input data 
+            input_filename = os.path.join(input_data_folder,f"{self.partition}_input_data.npy")
+
+            if os.path.exists(input_filename):
+               data = np.load(input_filename, allow_pickle=True).item() 
+            elif os.path.exists(data_txt_file):
+                f"The input data for {self.partition} has not been generated\n" +\
+                f"Generating {self.partition} data from data.txt..."
+                prepare_evaluation_data(txt_file=data_txt_file, 
+                                        partition=self.partition, 
+                                        model_path=self.model_path)
+
                 data = np.load(input_filename, allow_pickle=True).item()
-            except:
+            else:
                 "Input data path not found, please provide an input_path as input \n" +\
                  "or make sure your data is located under model_path/val_data/val_input_AFESim_data.npy"
         else:
@@ -314,7 +328,7 @@ class XyloExperimentXyloMonitor(XyloExperiment):
         """
 
         # Set results name to xylosim
-        self.results_name_file = f"xyloMonitor_{self.output_mode}_{self.partition}_chquantize_th_out"
+        self.results_name_file = f"xyloMonitor_{self.device_type}_{self.output_mode}_{self.partition}_chquantize_th_out"
         for th in self.thr_out:
             self.results_name_file+= f"_{th}"
         if experiment_tag:
