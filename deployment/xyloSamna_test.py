@@ -15,13 +15,12 @@ device_type='XyloA3'
 test_type = 'xyloSamna'
 record_power = False
 record_states = False
-output_mode = "Spike"
-new_thrs = [500, 200, 600, 300] #None
+output_mode = "Vmem"
+new_thrs = [500, 200, 600, 420] #None
 
 # ------------------------------------------- MODEL PATHS ------------------------------------------- #
-# Model train with backgorund and only high SNR samples
-model_path = os.path.join(repo_path,"experiments/trained_checkpoints/ba641d5f5e714a08b4b801d4b1fa919f/")
-trained_model = "checkpoints/th=0.70.ckpt"
+model_path = os.path.join(repo_path,"experiments/trained_checkpoints/729129497103821540/f6130c543f0c474182812fef1feffcee/")
+trained_model = "checkpoints/epoch=01-acc_macro=0.4328-th=0.60.pt"
 
 # -------------------------------------------- RUN TEST --------------------------------------------- #
 xylo_experiment = XyloExperimentXyloSamna(test_type=test_type, 
@@ -29,7 +28,7 @@ xylo_experiment = XyloExperimentXyloSamna(test_type=test_type,
                                           model_path=model_path,
                                           checkpoint_name=trained_model,
                                           output_mode=output_mode,
-                                          thrs = new_thrs)
+                                          thrs = None)
 xylo_experiment.load_input_data()
 xylo_experiment.run(record_states=record_states,record_power=record_power)
 xylo_experiment.load_results()
