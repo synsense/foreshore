@@ -118,7 +118,7 @@ def get_trained_model_config(model,thr_out, return_th = False):
     else:
         return xylo_conf 
 
-def most_active_prediciton(spike_sum_per_neuron, extra_classes = 2):
+def predict_most_active_neuron(spike_sum_per_neuron):
     num_classes = spike_sum_per_neuron.shape[0]
     new_spike_sum_per_neuron = np.copy(spike_sum_per_neuron)
     # If no neuron spike, predict an extra class that indicates no neuron spike.
