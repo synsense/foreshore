@@ -149,7 +149,6 @@ TensorBoardLogs/*
 etc/*
 config/others/*
 *.npy
-notebooks/*
 
 *.zip
 *.wav
