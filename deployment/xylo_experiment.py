@@ -8,8 +8,7 @@ import matplotlib.gridspec as gridspec
 from torchmetrics import ConfusionMatrix as confmat_torch
 sys.path.append(str(Path(__file__).parent.parent))
 from rockpool.transform import quantize_methods as q
-from utils.model_validation_utils import load_ckpt_into_backbone, most_active_prediciton
-from utils.model_validation_utils import confmat_elements
+from utils.model_validation_utils import confmat_elements, load_ckpt_into_backbone, predict_most_active_neuron
 
 repo_path = str(Path(__file__).parent.parent)
 
@@ -169,7 +168,7 @@ class XyloExperiment:
             # Sum activity of all the neurons by counting the spikes
             extra_classes = 2
             # Make prediction
-            predicted_label = most_active_prediciton(spike_sum_per_neuron, extra_classes = extra_classes)
+            predicted_label = predict_most_active_neuron(spike_sum_per_neuron, extra_classes = extra_classes)
             if np.sum(spike_sum_per_neuron) == 0:
                 latency = np.nan
             elif predicted_label == model_output.shape[1] + extra_classes -1:
