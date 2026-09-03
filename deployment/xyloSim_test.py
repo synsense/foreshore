@@ -19,7 +19,6 @@ output_mode = "Vmem"
 new_thrs = [500, 200, 600, 420] #None
 
 # ------------------------------------------- MODEL PATHS ------------------------------------------- #
-# Model train with backgorund and only high SNR samples
 model_path = os.path.join(repo_path,"experiments/trained_checkpoints/729129497103821540/f6130c543f0c474182812fef1feffcee/")
 trained_model = "checkpoints/epoch=01-acc_macro=0.4328-th=0.60.pt"
 
