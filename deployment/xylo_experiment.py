@@ -23,7 +23,7 @@ class XyloExperiment:
     or XyloExperimentXyloMonitor (See deployment/xylo_deployment.py for extended information about each of these classes)
 
     """
-    def __init__(self, test_type, device_type, model_path,checkpoint_name, output_mode="Spike",thrs=None):
+    def __init__(self, test_type, device_type, model_path,checkpoint_name, partition, output_mode="Spike",thrs=None):
         """
         Instantiation of XyloExperiment 
 
@@ -31,7 +31,8 @@ class XyloExperiment:
             test_type (str): indicates which object from Xylo will be used for the experiemnt (xyloSim, xyloSamna, or xyloMonitor)
             device_type (str): indicates which device the user wants to use for deploymetn (XyloA2 or XyloA3)
             model_path (str): path to the trained model specifications and checkpoints
-            checkpoint_name (str): name of the checkpoints file 
+            checkpoint_name (str): name of the checkpoints file
+            partition(str): Indicates the partition data to be used to evaluate the model. Options are: 'train', 'val', or 'test' 
             output_mode (str): mode in which the Xylo object will be set to ("Spike" or "Vmem")
             thrs (list, optional): List of thresholds to set for each of the output neurons in the model. Default None.
         """
@@ -39,7 +40,7 @@ class XyloExperiment:
         self.model_path = model_path
         self.device_type = device_type
         self.results_save_path = self.set_save_path()
-        self.partition = 'val'
+        self.partition = partition
         self.output_mode=output_mode
         self.checkpoint_name = checkpoint_name
         self.load_model(thrs=thrs)
@@ -168,7 +169,7 @@ class XyloExperiment:
             # Sum activity of all the neurons by counting the spikes
             extra_classes = 2
             # Make prediction
-            predicted_label = predict_most_active_neuron(spike_sum_per_neuron, extra_classes = extra_classes)
+            predicted_label = predict_most_active_neuron(spike_sum_per_neuron)
             if np.sum(spike_sum_per_neuron) == 0:
                 latency = np.nan
             elif predicted_label == model_output.shape[1] + extra_classes -1:
@@ -247,7 +248,7 @@ class XyloExperiment:
             tuple: True Positives (TP), True Negatives (TN), False Positives (FP), and False Negatives (FN)
         """
 
-        num_real_classes = np.unique(self.labels).size
+        num_real_classes = 4#np.unique(self.labels).size
         num_classes_metrics = num_real_classes + extra_num_classes
 
         if self.output_mode == "Vmem":
@@ -261,11 +262,18 @@ class XyloExperiment:
 
             self.predictions, self.spike_activity, self.latencies = [],[],[]
             N_samples = np.shape(self.input_data)[0]
-            time_steps = self.input_data[0].shape[0]
+            try:
+                time_steps = self.input_data[0].shape[0]
+            except:
+                time_steps = self.results['vmem_activity'][0].shape[0]
+                
             for i in range(N_samples):
                 model_output = np.zeros((time_steps,num_real_classes))
                 for neuron, th in zip(np.arange(num_real_classes),thr_out):
                     neuron_signal = self.results['vmem_activity'][i][:,neuron][:time_steps]
+                    missing_time_steps = time_steps-neuron_signal.shape[0]
+                    if missing_time_steps>0:
+                        neuron_signal=np.concatenate((neuron_signal, np.zeros(missing_time_steps)))
                     model_output[:,neuron] = (neuron_signal >= th) * 1.0
 
                 _ = self.predict(out=model_output,output_mode="Spike",record_power=False,rec=False)
