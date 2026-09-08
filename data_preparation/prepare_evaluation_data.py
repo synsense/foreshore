@@ -1,6 +1,7 @@
 import os
 import sys
 import yaml
+import json
 import numpy as np
 from pathlib import Path
 repo_path = str(Path(__file__).parent.parent)
@@ -65,4 +66,24 @@ def prepare_evaluation_data(txt_file,partition,model_path):
         print("Data loader is empty, please check your parameters")
 
    
+def prepare_audio_paths(txt_file,partition):
+    """
+    During training we save the cache data path for the AFESim data
+    But also the config_data that points to the original audio paths in each partition. 
+    The code expects a json file that has 3 keys:
+    'train', 'val', and 'test'. The user needs to define which partition
+    to use to get the audios and load them for the xyloMonitor_experiment
 
+    Args:
+        txt_file (str): Path to the text file that was saved during training. This text file includes the paths for AFEsim data and original audio paths
+        partition(str): Indicates the partition data to be used to evaluate the model. Options are: 'train', 'val', or 'test' 
+    """
+    with open(txt_file, "r") as f:
+        data = dict(line.strip().split("=", 1) for line in f)
+
+    json_config = data["config_data"]
+    with open(json_config) as f:
+        config = json.load(f)
+    partition_audio_paths = config[partition]
+
+    return partition_audio_paths
