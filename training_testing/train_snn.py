@@ -81,7 +81,8 @@ class SaveConfigCallbackMLFlow(SaveConfigCallback):
             else:
                 f.write(f"cache_path={data_module.cache_path}\n")
                 f.write(f"cache_id={data_module.cache_id}\n")
-
+                
+            f.write(f"config_data={data_module.config_data}\n")
 
 def cli_main(args: Optional[List[str]] = None):
     cli = LightningCLI(
