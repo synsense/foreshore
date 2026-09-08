@@ -140,7 +140,7 @@ class RaresoundsDataModule(pl.LightningDataModule):
         sample_weights = (
             self.__create_sample_weights(dataset, partition) if auto_balance else None
         )
-
+        self.config_data = dataset.config_file
         if self.direct_cached_data:
             cache_dir = os.path.join(self.direct_cached_data, partition)
             dataset = DiskCachedDataset(
