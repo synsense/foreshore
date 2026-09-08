@@ -10,14 +10,14 @@ sys.path.append(str(repo_path))
 from utils.xylohdk_utils import find_xylo
 from deployment.xylo_experiment import XyloExperiment
 from utils.audio_test_utils import get_wave_object
-from data_preparation.prepare_evaluation_data import prepare_evaluation_data
+from data_preparation.prepare_evaluation_data import prepare_evaluation_data, prepare_audio_paths
 
 class XyloExperimentXyloSim(XyloExperiment):
     """
     XyloExperimentXyloSim sets and runs a XyloExperiment using XyloSim from rockpool/devices/xylo.syns65302
 
     """
-    def __init__(self, test_type,device_type, model_path,checkpoint_name,output_mode="Spike",thrs=None):
+    def __init__(self, test_type,device_type, model_path,checkpoint_name, partition='val', output_mode="Spike",thrs=None, ):
         """
         Instantiates XyloExperimentXyloSim and the parent class
 
@@ -29,7 +29,7 @@ class XyloExperimentXyloSim(XyloExperiment):
             output_mode (str, optional): mode in which the Xylo object will be set to ("Spike" or "Vmem"). Default "Spike".
             thrs (list, optional): List of thresholds to set for each of the output neurons in the model. Default None.
         """
-        super().__init__(test_type, device_type, model_path, checkpoint_name,output_mode,thrs)
+        super().__init__(test_type, device_type, model_path, checkpoint_name,partition,output_mode,thrs)
         # Set operation mode to Accelerated time for XyloA3
         self.set_operation_mode()
         self.set_up()
@@ -148,7 +148,7 @@ class XyloExperimentXyloSamna(XyloExperiment):
     XyloExperimentXyloSamna sets and runs a XyloExperiment using XyloSamna from rockpool/devices/xylo.syns65302
     Note: This experiment requires a XyloAudio3 connected to your machine.
     """
-    def __init__(self, test_type, device_type, model_path,checkpoint_name,output_mode="Spike",thrs=None):
+    def __init__(self, test_type, device_type, model_path,checkpoint_name,partition='val',output_mode="Spike",thrs=None):
         """
         Instantiates XyloExperimentXyloSamna and the parent class
 
@@ -161,7 +161,7 @@ class XyloExperimentXyloSamna(XyloExperiment):
             thrs (list, optional): List of thresholds to set for each of the output neurons in the model. Default None.
 
         """
-        super().__init__(test_type, device_type, model_path, checkpoint_name,output_mode,thrs)
+        super().__init__(test_type, device_type, model_path, checkpoint_name,partition,output_mode,thrs)
         # Set operation mode to Accelerated time
         self.set_operation_mode()
         self.set_up()
@@ -171,7 +171,7 @@ class XyloExperimentXyloSamna(XyloExperiment):
         Sets operation mode of the xylo configuration to Accelerated Time 
         """
         if self.device_type == 'XyloA2':
-            self.xylo_conf.operation_mode = samna.xyloAudio2.OperationMode.AcceleratedTime
+            self.xylo_conf.operation_mode = samna.xyloCore2.OperationMode.AcceleratedTime
         elif self.device_type == 'XyloA3':
             self.xylo_conf.operation_mode = samna.xyloAudio3.OperationMode.AcceleratedTime
         
@@ -283,7 +283,7 @@ class XyloExperimentXyloMonitor(XyloExperiment):
     Note: This experiment requires a XyloAudio3 connected to your machine. Additionally, to properly run the test,
     the user should place a good-quality-audio speaker next to the XyloAudio3 board with a distance of 15-30cm.
     """
-    def __init__(self, test_type, device_type, model_path,checkpoint_name,output_mode="Spike",thrs=None,main_clk_rate=50.0):
+    def __init__(self, test_type, device_type, model_path,checkpoint_name,partition='val',output_mode="Spike",thrs=None,main_clk_rate=50.0):
         """
         Instantiates XyloExperimentXyloMonitor and the parent class
 
@@ -297,7 +297,7 @@ class XyloExperimentXyloMonitor(XyloExperiment):
             main_clk_rate (float): clock rate to run xylo board. Deafault 50.0 MHz
 
         """
-        super().__init__(test_type, device_type, model_path, checkpoint_name,output_mode,thrs)
+        super().__init__(test_type, device_type, model_path, checkpoint_name,partition,output_mode,thrs)
         self.main_clk_rate=main_clk_rate
         # Set operation mode to Real time
         self.set_operation_mode()
@@ -314,7 +314,7 @@ class XyloExperimentXyloMonitor(XyloExperiment):
         Sets operation mode of the xylo configuration to Real Time 
         """
         if self.device_type == 'XyloA2':
-            self.xylo_conf.operation_mode = samna.xyloAudio2.OperationMode.RealTime
+            self.xylo_conf.operation_mode = samna.xyloCore2.OperationMode.RealTime
         elif self.device_type == 'XyloA3':
             self.xylo_conf.operation_mode = samna.xyloAudio3.OperationMode.RealTime
             
@@ -371,24 +371,32 @@ class XyloExperimentXyloMonitor(XyloExperiment):
                                     main_clk_rate=self.main_clk_rate,
                                     hibernation_mode=False,
                                     dn_active=divisive_norm)
-        
-    
 
-        
-    def load_input_data(self,input_path):
+    def load_input_data(self,input_path=None):
         """
-        Loads a config.json file. This file includes the paths to the audios that will be used for the experiment
-        By default, we provide the trained model together with the config.json file.
-        However, if the user wishes to use another set of audios, they can provide a new config.json file.
-        (See the config_[id]_[partition].json file provided under "deployment/" to understand how the json file should be structured).
+        By default, we provide the trained model together with a config.json file for XyloMonitor.
+        This json file includes the paths to the audios that will be used for the experiment
+        However, if the user wishes to use another input data, they can provide their own config.json.
+        This json file should have the following structure:
+        config={'train': list of dictionaries with training partition data,
+                'val': list of dictionaries with validation partition data
+                'test': list of dictionaries with testing partition data}
+        Each item inside the list of dictionaries has the following information:
+        {'path': path to the wav file
+        'label': label of the current wav file 
+        'label_idx': label number assign to this sound}
 
         Args:
-            input_path (str): path to a config.json file that includes the paths to the audios that will be played during the experiment.
+            input_path (str, optional): specific path to a config.json file created by the user. Defaults to None.
         """
+        if input_path is None:
+            # Find data.txt file
+            data_txt_file = os.path.join(self.model_path, "data.txt")
 
-        with open(input_path) as f:
-            self.input_data = json.load(f)
+            input_path= prepare_audio_paths(txt_file=data_txt_file,
+                                            partition=self.partition)
         self.labels = []
+        self.input_data=input_path
         for i, data in enumerate(self.input_data):
             num_label = data['label_idx']
             self.labels.append(num_label)
@@ -409,7 +417,6 @@ class XyloExperimentXyloMonitor(XyloExperiment):
         self.predictions, self.spike_activity, self.latencies = [],[],[]
         if self.output_mode == "Vmem":
             self.results['vmem_activity'] = []
-
         for i, data in enumerate(self.input_data):
             test_file = data['path']
             sound_label = data['label']
