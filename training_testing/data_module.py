@@ -1,19 +1,23 @@
-import logging
 import os
-from typing import Callable, Iterable, Optional, Tuple, Union
-
+import sys
+import logging
 import numpy as np
+from pathlib import Path
 import pytorch_lightning as pl
-from mivia_audio_events.dataset import DATA_PATH, MIVIAAudioEvents
 from tonic import DiskCachedDataset
-from torch.utils.data import DataLoader, WeightedRandomSampler
 from torchvision.transforms import Compose
+from typing import Callable, Iterable, Optional, Tuple, Union
+from torch.utils.data import DataLoader, WeightedRandomSampler
 
+repo_path = str(Path(__file__).parent.parent)
+sys.path.append(repo_path)
+from your_dataset_repo.dataset import DATA_PATH, YourDataSet
 from thunder.audio.utils import create_config_str
 
-class RaresoundsDataModule(pl.LightningDataModule):
-    """Load and preprocess the ``MIVIAAudioEvents``. Create data loaders for
-    training/validation/testing, and applying optional transforms to the data.
+class YourDataModule(pl.LightningDataModule):
+    """
+    Load and preprocess the data for your dataset ``YourDataSet``.
+    Create data loaders for training/validation/testing, and applying optional transforms to the data.
 
     Args:
         batch_size_train (int): The number of data samples bundled up in one mini batch from the training partition.
@@ -32,6 +36,7 @@ class RaresoundsDataModule(pl.LightningDataModule):
         auto_balance_train_set (bool, optional): When you have an imbalanced classes after slicing the raw events, setting this as True will add a ``WeightedRandomSampler`` to the train dataloader which can solve the class im-balancing.. Defaults to True.
         auto_balance_val_set (bool, optional): When you have an imbalanced classes after slicing the raw events, setting this as True will add a ``WeightedRandomSampler`` to the validation dataloader which can solve the class im-balancing... Defaults to False.
         auto_balance_test_set (bool, optional): When you have an imbalanced classes after slicing the raw events, setting this as True will add a ``WeightedRandomSampler`` to the test dataloader which can solve the class im-balancing... Defaults to False.
+        direct_cached_data (str, optional): direct path to the cached data. This option bypass the cache_path, which usually needs to recalculate the hash to open the correct data.
     """
 
     def __init__(
@@ -69,7 +74,18 @@ class RaresoundsDataModule(pl.LightningDataModule):
         self.batch_class_distribution = np.array(batch_class_distribution)
         self.direct_cached_data = direct_cached_data
 
-        # - Transform
+        """
+        - Transform
+        This is where the module will prepare the transformations
+        In the config file, we have some trasnforms specified:
+          transform:
+            - class_path: tonic.audio_transforms.FixLength
+              init_args:
+                length: 48000
+                axis: 1
+        Lightning will make sure to get the transform from here and apply them to our data
+        """ 
+
         transform = [] if transform is None else [*transform]
         target_transform = [] if target_transform is None else [*target_transform]
 
@@ -94,43 +110,47 @@ class RaresoundsDataModule(pl.LightningDataModule):
             + f"\nTest set\t{auto_balance_test_set}"
         )
 
-
     def setup(self, stage: Optional[str] = None) -> None:
-        """Called at the beginning of fit (train + validate), validate, testing, or predict. Lightning
+        """
+        Called at the beginning of fit (train + validate), validate, testing, or predict. Lightning
         uses it.
 
         Args:
             stage (Optional[str], optional): either ``'fit'``, ``'validate'``, ``'testing'``, or ``'predict'``. Defaults to None
         """
         self.train_data, self.train_sample_weights = self.__get_dataset(
-            "training", self.auto_balance_train_set
+            "train", self.auto_balance_train_set
         )
         self.val_data, self.val_sample_weights = self.__get_dataset(
-            "validation", self.auto_balance_val_set
+            "val", self.auto_balance_val_set
         )
         self.test_data, self.test_sample_weights = self.__get_dataset(
-            "testing", self.auto_balance_test_set
+            "test", self.auto_balance_test_set
         )
 
     def __get_dataset(
         self, partition: str, auto_balance: bool
-    ) -> Tuple[Union[MIVIAAudioEvents, DiskCachedDataset], Optional[np.ndarray]]:
-        """Prepare the dataset and make it ready for caching.
+    ) -> Tuple[Union[YourDataSet, DiskCachedDataset], Optional[np.ndarray]]:
+        """
+        Prepare the dataset and make it ready for caching.
+        This is where the dataset is called with the dataset parameters specified in the __init__,
+        as well as the transforms.
 
         Args:
             partition (str): either ``'training'``, ``'validation'``, or ``'testing'``
 
         Returns:
-            Tuple[Union[MIVIAAudioEvents, DiskCachedDataset], Optional[np.ndarray]]:
-                dataset: a wrappper around ``MIVIAAudioEvents`` or the ``MIVIAAudioEvents`` itself. Save the processed samples to hard-drive for the sake of re-usability.
+            Tuple[Union[YourDataSet, DiskCachedDataset], Optional[np.ndarray]]:
+                dataset: a wrappper around ``YourDataSet``  itself. 
+                Save the processed samples to hard-drive for the sake of re-usability.
                 sample_weights: sample weights for `WeightedRandomSampler`
         """
-        if partition not in ["training", "validation", "testing"]:
+        if partition not in ["train", "val", "test"]:
             raise ValueError(
-                "Unrecognized partition: 'training', 'validation' and 'testing' available!"
+                "Unrecognized partition: 'train', 'val' and 'test' available!"
             )
 
-        dataset = MIVIAAudioEvents(
+        dataset = YourDataSet(
             transform=self.transform,
             target_transform=self.target_transform,
             partition=partition,
@@ -142,6 +162,30 @@ class RaresoundsDataModule(pl.LightningDataModule):
         )
         self.config_data = dataset.config_file
         if self.direct_cached_data:
+            """
+            If the user gives a direct path where to find the cache data, the dataset will be called with 
+            DiskCachedDataset. Observe that the cache_dir is built with the direct_cached_data and the 
+            current partition. Therefore, the direct cache path should look like:
+            ├── 8745483948984y4
+            │   ├── train
+            │   │   ├── 0_0.hdf5
+            │   │   ├── 1_0.hdf5
+            │   │   ├── ...
+            │   │   ├── ...            
+            │   ├── val
+            │   │   ├── 0_0.hdf5
+            │   │   ├── 1_0.hdf5
+            │   │   ├── ...
+            │   │   ├── ...
+            │   ├── test
+            │   │   ├── 0_0.hdf5
+            │   │   ├── 1_0.hdf5
+            │   │   ├── ...
+            │   │   ├── ...
+
+            Where the name of the folder "865fa4eea41e53c9c9a22a8b9b74c49c" comes from a hash generated based on the parameters used 
+            to call the dataset. More details about this on the section below.
+            """
             cache_dir = os.path.join(self.direct_cached_data, partition)
             dataset = DiskCachedDataset(
                                         dataset=dataset,
@@ -149,8 +193,75 @@ class RaresoundsDataModule(pl.LightningDataModule):
                                         reset_cache=self.reset_cache,
                                     )
         elif self.cache_dataset:
+            """
+            CACHEING
+            This is an important part of training a model for Xylo. We need to cache the dataset, otherwise generating the data for each training loop will take a very long time.
+            The main bottleneck is the AFEsim transform, which is currently not a parallelized process. You need the AFEsim transform as it transforms the data into the 16 channel data that xylo board requires as input.
+            When we cache the data, the AFEsim samples will be saved so they can be called multiple times for as many training loops the user needs.
+            However, this situation holds as long as the user uses the same parameters for the dataset as when the data was initially generated and cached.
+            Let's see an example:
+            You decide to train with samples of 10 seconds. In the config yaml file you might have something like this:
+            ...
+            ...
+            ...
+            params_dataset:
+                {
+                "sample_duration: 10"
+                "sampling_freq": 16000,
+                "percentage_train": 0.9,
+                "percentage_val": 0.1
+                }
+            ...
+            ...
+            ...
+            Then you are also specifying some transforms, for example:
+            ...
+            ...
+            ...
+            transform:
+            - class_path: tonic.audio_transforms.FixLength
+            init_args:
+                length: 48000
+                axis: 1
+                
+            - class_path: thunder.audio.transforms.to_spike_transform.AFESim3
+            init_args:
+                fs: 16000
+                dt: *dt
+            
+            - class_path: thunder.audio.transforms.basic_transforms.SwapAxes
+            ...
+            ...
+            ...
+            The first time the user runs their training loop, the datamodule will apply these transforms and cache the data (while cache_dataset = True). 
+            The first training loop with this data will take time, due to AFESim. 
+            However, imagine the case where the user wants to train their model again but this time changing number of epoch, learning rate. Or they want to monitor
+            more metrics. As long as they do not change the dataset parameters, the datamodule will continue finding the cache data, 
+            reducing significanlty the running time of the following training loops.
+
+            How exaclty do we make sure to identify if the data has been cached or not:
+            The function "create_config_str" will return a unique string (bunch of numbers and letters) according to the received parameters.
+            Observe that "create_config_str" has access to all of the dataset parameters when we pass dataset.__dict__. 
+            "create_config_str" will internally create a very long stirng first, something like:
+
+            "sample_duration_10_sampling_freq_16000_moreparams_more_params" 
+            
+            Then, it will transform the string into a hex string. For example: "sample_duration_10_sampling_freq_16000_moreparams_more_params" will be --> 865fa4eea41e53c9c9a22a8b9b74c49c
+            "87263hberjhrw8748b34" is the name we will use for the folder that contains the "sample_duration_10_sampling_freq_16000_moreparams_more_params" dataset.
+            If the user then changes the duration of the samples to 5 seconds, the string will be "sample_duration_5_sampling_freq_16000_moreparams_more_params" and 
+            as a consequence the hex string will also change.
+
+            However, there might be dataset parameters that can change without changing the data itslef. How do we deal with those parameters?
+            We specify "not_cacheing_params". These are parameters that should not affect the caching.
+            For example, when data module calls the training datset the dataset.__dict__ will contain partition="train" but if you call partition="val" the data transform should still be the same,
+            there is no need to cache it again. We therefore need to ignore the parameters that do not affect cacheing.
+
+            See the RareSoundDataModule example to explore which parameters we add to the "not_cacheing_params" list.
+            This example should help the user understand why we set some parameters in  not_cacheing_params and how they can adapt it to their current dataset.
+
+            """
             # - Cache ID: create cache id based on the parameters used in the dataset
-            not_cacheing_params = ['partition','config_str','config_file','filenames','labels','snr_per_sample','nr_files','noise_map','label_map']
+            not_cacheing_params = ['partition',...,...,...,...]
             self.cache_id = create_config_str(params_dict = dataset.__dict__, not_cacheing_params = not_cacheing_params,cache_path = self.cache_path)
 
             dataset = DiskCachedDataset(
@@ -161,12 +272,14 @@ class RaresoundsDataModule(pl.LightningDataModule):
         return dataset, sample_weights
 
     def __create_sample_weights(
-        self, dataset: MIVIAAudioEvents, partition: str
+        self, dataset: YourDataSet, partition: str
     ) -> np.ndarray:
-        """Process the dataset and obtain the sample weights.
+        """
+        Process the dataset and obtain the sample weights, based on the number of samples available for each class.
+        This process helps to balance the data.
 
         Args:
-            dataset (MIVIAAudioEvents): Target dataset
+            dataset (YourDataSet): Target dataset
             partition (str): one of ["training", "validation", "testing"]
 
         Returns:
@@ -189,13 +302,14 @@ class RaresoundsDataModule(pl.LightningDataModule):
         return sample_weights
 
     def __get_cache_dir(self, partition: str) -> str:
-        """Create a cache directory.
+        """
+        Create a cache directory.
 
         Args:
             partition (str): subfolder name for a partition.
 
         Returns:
-            str: a cache directory like ``'/home/ugurcan/Documents/Baby-crying-dataset/cache/865fa4eea41e53c9c9a22a8b9b74c49c/train'``
+            str: a cache directory like ``'/home/my_Datasets/YourDataSet/cache/865fa4eea41e53c9c9a22a8b9b74c49c/train'``
         """
         __dir = self.cache_path
         cache_dir = os.path.join(__dir, "cache", self.cache_id, partition)
@@ -205,20 +319,21 @@ class RaresoundsDataModule(pl.LightningDataModule):
 
     def __get_dataloader(
         self,
-        dataset: Union[MIVIAAudioEvents, DiskCachedDataset],
+        dataset: Union[YourDataSet, DiskCachedDataset],
         sample_weights: Optional[np.ndarray],
         shuffle: bool,
         batch_size
     ) -> DataLoader:
-        """Construct a dataloader with an optional ``WeightedRandomSampler``
+        """
+        Construct a dataloader with an optional ``WeightedRandomSampler``
 
         Args:
-            dataset (Union[MIVIAAudioEvents, DiskCachedDataset]): the source dataset
+            dataset (Union[YourDataSet, DiskCachedDataset]): the source dataset
             sample_weights (Optional[np.ndarray]): ``WeightedRandomSampler`` weights
             shuffle (bool): shuffle the sample order or not
 
         Returns:
-            DataLoader: the dataloader for the partition "training", "validation" or "testing"
+            DataLoader: the dataloader for the partition "train", "val" or "test"
         """
         if sample_weights is not None:
             sampler = WeightedRandomSampler(sample_weights, num_samples=len(dataset))
@@ -249,51 +364,4 @@ class RaresoundsDataModule(pl.LightningDataModule):
         return self.__get_dataloader(
             self.test_data, self.test_sample_weights, shuffle=False, batch_size=self.batch_size_test
         )
-
-
-if __name__ == "__main__":
-    logging.basicConfig(level=logging.INFO)
-    from tonic.audio_transforms import FixLength
-    from thunder.audio.transforms.basic_transforms import SwapAxes
-    from thunder.audio.transforms.to_spike_transform import AFESim3
-
-    sample_length = 3
-    sampling_freq = 16000
-
-    transform = [
-        FixLength(length=int(sampling_freq * sample_length), axis=1),
-        AFESim3(fs=16000, dt=0.009994, spike_gen_mode="threshold", fixed_threshold=33554432),
-        SwapAxes(),
-    ]
-
-    params_dataset ={
-      "sampling_freq": 16000,
-      "percentage_train":0.9,
-      "percentage_val":0.1
-    }
-
-    dl = RaresoundsDataModule(
-        batch_size_train = 15956, batch_size_val = 1772, batch_size_test = 7232,
-        params_dataset = params_dataset,
-        transform=transform,
-        cache_dataset=False, 
-        reset_cache=False, 
-    )
-    dl.setup()
-
-    train_dataloader = dl.train_dataloader()
-    data_train, label_train = next(iter(train_dataloader))
-
-    print("data shape:", data_train.shape)
-    print()
-    print("labels", label_train)
-    print(len(label_train))
-
-    print("label shape:", label_train[0].shape)
-   
-    val_dl = dl.val_dataloader()
-    data_val, label_val = next(iter(val_dl))
-
-    print("val data shape:", data_val.shape)
-    print("val label shape:", label_val.shape)
 
