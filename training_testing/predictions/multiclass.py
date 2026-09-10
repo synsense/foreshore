@@ -10,14 +10,11 @@ class Predict:
         pass
 
 class PredictOnlyActive(Predict):
-    """create prediction for multiple output neuron, the neuron that fires wins if it's the only
+    """
+    Create prediction for multiple output neuron, the neuron that fires wins if it's the only
     neuron that fires if no neuron fires a class with label n_classes + 1 is predicted if more than
     one neuron fires a class with label n_classes + 2 is predicted.
 
-    * [ ] TODO : argmax is not gradient friendly, don't we need gradient afterwards?
-    * [ ] TODO : explain additional classes and parametrize.
-    * [ ] TODO : `spike_sum[spike_sum > 0] = 1` is the same as clipping, test if it brings any computational improvement
-      * Possible only after unit tests are implemented
     """
 
     def __init__(self, signal_type: str, threshold: Optional[float] = None):
@@ -71,12 +68,11 @@ class PredictOnlyActive(Predict):
 
 
 class PredictMostActive(Predict):
-    """predict class whose signal reaches threshold most often if no neuron fires a class with
+    """
+    Predict class whose signal reaches threshold most often if no neuron fires a class with
     label n_classes + 1 is predicted if there are two neurons with the highest activity a class
     with label n_classes + 2 is predicted.
 
-    * [ ] TODO : Indices are not gradient friendly, if we need gradient we should not rely on this.
-    * [ ] TODO : explain additional classes and parametrize.
     """
 
     def __init__(self, signal_type: str, num_class: int, threshold: Optional[float] = None, one_hot = False):

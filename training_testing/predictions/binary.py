@@ -281,19 +281,9 @@ class NonBinarySamplePrediction(Predict):
         else:
             raise ValueError("Signal type  must be either 'vmem' or 'spikes'")
 
-        # spike_sum = torch.sum(spikes, dim=1)  # batch_size x n_classes
-
         spiked_ = torch.sum(spikes, dim=1)  # batch_size x n_classes
-        # print()
-        # print(spiked_)
-        # print(spiked_.shape)
-        # print(torch.argmax(spiked_, axis= 1))
         pred = torch.argmax(spiked_, axis= 1)
-
         pred_one_hot = F.one_hot(torch.tensor(pred), num_classes=self.num_classes).to(torch.float32)
 
-
-        # spiked_or_not = torch.clamp(spike_sum, 0, 1)
-        # return torch.squeeze(spiked_or_not)  # batch_size
         return torch.squeeze(pred_one_hot)  # batch_size
 
