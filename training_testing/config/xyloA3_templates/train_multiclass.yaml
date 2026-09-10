@@ -10,7 +10,7 @@ model:
       n_classes: &original_classes 3
       n_channels: 16
       size_hidden_layers: [63, 63, 63]
-      time_constants_per_layer: [3,7,7]
+      time_constants_per_layer: [3,7,9]
       output: "vmem"
       neuron_model: rockpool.nn.modules.LIFExodus
   predictor:
@@ -18,7 +18,7 @@ model:
     init_args:
       signal_type: "vmem"
       num_class: *original_classes
-  monitored_thresholds: &thrs [0,0.1,0.2,0.5,0.6,0.7,0.8,0.9,1.0,1.1,1.2,1.3,1.4,1.5,1.6,1.62,1.63,1.65,1.68,1.7,1.8,1.9,2.0,2.2,2.5]
+  monitored_thresholds: &thrs [0.1,0.8,1.2,1.6,2.0,2.4]
   checkpoint_metric: AccuracyMicro
   metrics:
     train:
@@ -63,13 +63,15 @@ data:
   params_dataset:
     {
       "sampling_freq": 16000,
-      "percentage_train": 0.9,
-      "percentage_val": 0.1
+      "percentage_train": 0.8,
+      "percentage_val": 0.1,
+      "percentage_test": 0.1
     }
   num_workers: 1
   prefetch_factor: 2
   reset_cache: False
-  auto_balance_train_set: False
+  cache_path: "/my_datasets/this_dataset/cache/"
+  auto_balance_train_set: True
   auto_balance_val_set: False
   auto_balance_test_set: False
   
@@ -83,8 +85,7 @@ data:
       init_args:
         fs: 16000
         dt: *dt
-        spike_gen_mode: "threshold"
-        fixed_threshold: 33554432
+        spike_gen_mode: "divisive_norm"
 
     - class_path: transforms.basic_transforms.SwapAxes
 
@@ -113,5 +114,5 @@ trainer:
     - class_path: pytorch_lightning.loggers.MLFlowLogger
       init_args:
         save_dir : './experiments/trained_checkpoints/'
-        experiment_name: "default_yaml_file"
-        run_name: "trial_0"
+        experiment_name: "multiclass_yaml_file_training"
+        run_name: "xyloA3_template"

@@ -12,7 +12,7 @@ from torch.utils.data import DataLoader, WeightedRandomSampler
 repo_path = str(Path(__file__).parent.parent)
 sys.path.append(repo_path)
 from your_dataset_repo.dataset import DATA_PATH, YourDataSet
-from thunder.audio.utils import create_config_str
+from utils.cache_utils import create_config_str
 
 class YourDataModule(pl.LightningDataModule):
     """
