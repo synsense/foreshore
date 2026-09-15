@@ -16,8 +16,8 @@ class XyloExperiment:
     """
     XyloExperiment contains all the shared functions to run a xylo experiment using one of the following modes:
     XyloSim: simulates only the SNN core and receives a 16xtimesteps input
-    XyloSamna: runs the SNN core live in a XyloAudio3 board and receives a 16xtimesteps input
-    XyloMonitor: runs a complete audio experiments on the board, getting input from the microphone and running the SNN on the XyloAudio3 board
+    XyloSamna: runs the SNN core live in a XyloA2 or XyloA3 board and receives a 16xtimesteps input
+    XyloMonitor: runs a complete audio experiments on the board, getting input from the microphone and running the SNN on the XyloA2 or XyloA3 board
 
     Note that XyloExperiment can not be used by itself. The user should instead instantiate XyloExperimentXyloSim, XyloExperimentXyloSamna,
     or XyloExperimentXyloMonitor (See deployment/xylo_deployment.py for extended information about each of these classes)

@@ -279,9 +279,9 @@ class XyloExperimentXyloSamna(XyloExperiment):
 
 class XyloExperimentXyloMonitor(XyloExperiment):
     """
-    XyloExperimentXyloMonitor sets and runs a XyloExperiment using XyloMonitor from rockpool/devices/xylo.syns65302
-    Note: This experiment requires a XyloAudio3 connected to your machine. Additionally, to properly run the test,
-    the user should place a good-quality-audio speaker next to the XyloAudio3 board with a distance of 15-30cm.
+    XyloExperimentXyloMonitor sets and runs a XyloExperiment using XyloMonitor from rockpool
+    Note: This experiment requires a XyloA2 or XyloA3 connected to your machine. Additionally, to properly run the test,
+    the user should place a good-quality-audio speaker next to the Xylo board with a distance of 15-30cm.
     """
     def __init__(self, test_type, device_type, model_path,checkpoint_name,partition='val',output_mode="Spike",thrs=None,main_clk_rate=50.0):
         """
