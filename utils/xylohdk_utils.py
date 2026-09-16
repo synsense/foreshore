@@ -17,7 +17,6 @@ def find_xylo(device_type,set_up_clock=False,clk_rate=None):
     except IndexError:
         print(f"{device_type} not found")
 
-
 def update_firmware(firmware_path):  
     d = get_programmable_devices()[0]
     print(d)
@@ -47,7 +46,7 @@ def read_write_buffers(device, filename, num_registers = 371):
                 writer.writerow({'register_number': i , 'register_value': reg_value[0]})
                 
 if __name__ == "__main__":
-    firmware_path = "/home/karlaburelo/Documents/Xylo_firmware/motherBoardV2_0_14_0.img"
-    fpga_firmware_path = "/home/karlaburelo/Documents/Xylo_firmware/XyloA3TestBoard_2_3_1_6_0.bin"
+    firmware_path = "/.../Xylo_firmware/motherBoardV2_0_14_0.img"
+    fpga_firmware_path = "/.../Xylo_firmware/XyloA3TestBoard_2_3_1_6_0.bin"
     update_firmware(firmware_path = firmware_path)
     update_fpga_firmware(firmware_path = fpga_firmware_path)

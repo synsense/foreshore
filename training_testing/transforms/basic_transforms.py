@@ -1,8 +1,5 @@
-from dataclasses import dataclass
-import librosa
-import torch
 import numpy as np
-from typing import List
+from dataclasses import dataclass
 
 __all__ = [
     "RobustAmplitudeScale",
@@ -13,18 +10,19 @@ __all__ = [
 ]
 @dataclass
 class RobustAmplitudeScale:
-    """ this transform normalizes the maximum amplitude of the input signal while eliminating
-        the outliers, to make that some very large outlier samples do not attenuate the majority
-        of the samples.
+    """ 
+    Normalizes the maximum amplitude of the input signal while eliminating
+    the outliers, to make that some very large outlier samples do not attenuate the majority
+    of the samples.
 
-        Paremeters:
-            max_robust_amplitude (float): maximum amplitude of non-outlier samples of the signal after robust scaling.
-            outlier_percent (float, optional): percentage of the outlier in the data. Defaults to 0.01.
-        Args:
-            data (np.ndarray): input single- or multi-channel signal.
+    Paremeters:
+        max_robust_amplitude (float): maximum amplitude of non-outlier samples of the signal after robust scaling.
+        outlier_percent (float, optional): percentage of the outlier in the data. Defaults to 0.01.
+    Args:
+        data (np.ndarray): input single- or multi-channel signal.
 
-        Returns:
-            np.ndarray: scaled version of the signal.    
+    Returns:
+        np.ndarray: scaled version of the signal.    
     """
     max_robust_amplitude: float = 158e-3
     outlier_percent: float = 0.01
@@ -48,14 +46,14 @@ class RobustAmplitudeScale:
 
 @dataclass
 class AmplitudeScale:
+    """ 
+    Normalizes the maximum amplitude of the input signal.
 
-    """ this transform normalizes the maximum amplitude of the input signal.
+    Args:
+        data (np.ndarray): input single- or multi-channel signal.
 
-        Args:
-            data (np.ndarray): input single- or multi-channel signal.
-
-        Returns:
-            np.ndarray: scaled version of the signal.
+    Returns:
+        np.ndarray: scaled version of the signal.
     """
 
     max_amplitude: float = 158e-3
@@ -72,6 +70,9 @@ class AmplitudeScale:
 
 @dataclass
 class SwapAxes:
+    """
+    Swaps axes on the data
+    """
     ax1: int = 0
     ax2: int = 1
 
@@ -80,9 +81,8 @@ class SwapAxes:
 
 @dataclass
 class LabelMapping:
-    
     """
-    This transform takes an array as input, this array has as many rows as labels in the dataset
+    Takes an array as input, this array has as many rows as labels in the dataset
     The first column contains the label returned by the dataset and the second the new label
 
     Args:
@@ -105,30 +105,4 @@ class LabelMapping:
             raise ValueError(f"A mapping for the current label {label} is not specified")
         
         return new_label
-@dataclass
-class LabelExtension:
-    """
-    This class extends the label of data samples according to the applied augmentation.
-    For instance for an augmented sample with:
-    1 sec leading noise + 3 sec audio sample + 1 sec trainling noise it returns: [0, 1,1,1,0]
-    Args:
-        sample_length (int): length of original audio sample in seconds 
-        lead_noise_length (int): length of leading noise in seconds
-        trail_noise_length (int): length of trailing noise in seconds
-        aug (str) : type of augmentation applied on the sample
 
-    Returns List[int] : a list representing label per second for augmented sample
-
-    """   
-    sample_length : int 
-    lead_noise_length : int = 1
-    trail_noise_length : int = 1
-    aug : str = "two_sided_noise"
-
-    def __call__(self, label: int) ->List[int]:
-        if self.aug == "two_sided_noise":
-            lead_label = torch.tensor([0 for i in range(self.lead_noise_length)])
-            sample_label =  torch.tensor([int(label) for i in range(self.sample_length)])
-            trail_label =  torch.tensor([0 for i in range(self.trail_noise_length)])
-            extended_label = torch.concat((lead_label, sample_label, trail_label))
-        return extended_label

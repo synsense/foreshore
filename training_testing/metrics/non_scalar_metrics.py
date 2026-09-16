@@ -4,7 +4,7 @@ from typing import List, Tuple
 from torch import FloatTensor
 import matplotlib.pyplot as plt
 from predictions.binary import Predict
-from abc import ABC, abstractclassmethod
+from abc import ABC, abstractmethod
 from torchmetrics.metric import Metric
 from torchmetrics import ConfusionMatrix as ConfusionMatrix_
 
@@ -18,7 +18,7 @@ class BaseNonScalarMetric(ABC):
         self.stage = stage
         self.execute_per = execute_per
 
-    @abstractclassmethod
+    @abstractmethod
     def accumulate(
         self,
         module: "TrainingRockpoolModule",
@@ -34,7 +34,7 @@ class BaseNonScalarMetric(ABC):
         """
         raise NotImplementedError
 
-    @abstractclassmethod
+    @abstractmethod
     def execute(self, module: "TrainingRockpoolModule"):
         """Needs to be implemented by the derived class.
 
@@ -42,7 +42,7 @@ class BaseNonScalarMetric(ABC):
         """
         raise NotImplementedError
 
-    @abstractclassmethod
+    @abstractmethod
     def reset(self):
         """Needs to be implemented by the derived class.
 

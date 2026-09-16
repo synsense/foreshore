@@ -64,7 +64,13 @@ class AFE_chirp_experiment():
         """
         Instantiates AFE_chirp_experiment
         Args:
-            test_type (str): 
+            device_type (str): indicates which device the user wants to use for deployment (XyloA2 or XyloA3)
+            duration_input_signal (float): duration of the experiment's input signal in seconds
+            add_silence_period (bool): if True, a silence period of the same duration of the signal will be added at the beginning. Default to False
+            experiment_tag (str): extra tag name to add to the experiment results filename to identify a specific experiment. For example, let's say the user
+            would like to run two experiments with the same parameters but changing the distance between speaker and xylo board. Then the user can add
+            a "_distance_5cm" and "_distance_10cm" to the results filename and compare them later. Default to None
+
         """
 
         self.device_type = device_type
@@ -83,6 +89,12 @@ class AFE_chirp_experiment():
         self.init_AFESamna()
 
     def prepare_folders(self):
+        """
+        Prepare the folders for:
+            - input data
+            - results of the test
+            - figures
+        """
         folders = ["afe_test_resutls",f"chirp_test"]
         test_results_path = debug_path
         for name in folders:
@@ -106,18 +118,24 @@ class AFE_chirp_experiment():
         self.fig_path=fig_path
 
     def generate_chirp_file_name_tag(self,experiment_tag):
+        """
+        Generates the chirp filename using sampling frequency, fmin, fmax, and duration of the input signal.
+        """
         filename = f"_fs{int(self.fs)}_fmin{self.fmin}_fmax{self.fmax}_duration_{self.duration_input_signal}"
         if experiment_tag:
             filename=filename+"_"+experiment_tag
         self.filename_tag=filename
     
     def prepare_input_data(self):
+        """
+        Look for an existing chirp signal with the specified parameters or generate a new one and save it for future experiments
+        """
         wav_filename = "chirp_signal" + self.filename_tag + ".wav"
         input_data_filename = os.path.join(self.input_data_path,wav_filename)
 
         if not os.path.exists(input_data_filename):
-            "Chirp test data not found on the input path"
-            "Generating chirp data..."
+            print("Chirp test data not found on the input path")
+            print("Generating chirp data...")
             # generate the chirp signal
             chirpgen = ChirpGen(num_bits_Q=self.num_bits_Q,
                                 fmin=self.fmin,
@@ -134,6 +152,9 @@ class AFE_chirp_experiment():
 
     
     def load_data(self,add_silence_period):
+        """
+        Load the chirp signal data and adds a silence period at the beggining if add_silence_period is True
+        """
         data_filename = self.prepare_input_data()
         sample_rate, data = wavfile.read(data_filename) 
         
@@ -146,6 +167,9 @@ class AFE_chirp_experiment():
         
     
     def init_AFEsim(self):
+        """
+        Import and initialize the corresponding AFESim class for the device type (XyloA2 or XyloA3)
+        """
         # Import the AFESim that corresponds to the device type
         if self.device_type == 'XyloA2':
             from rockpool.devices.xylo.syns61201.afe_sim_empirical import AFESim
@@ -167,6 +191,9 @@ class AFE_chirp_experiment():
                                                             dt=AFESIM_A3_PARAMETERS['dt'])
 
     def init_AFESamna(self):
+        """
+        Import and initialize the corresponding AFESamna class for the device type (XyloA2 or XyloA3)
+        """
         # Find xylo board
         xylo_board = find_xylo(self.device_type)
         # Import the init_AFESamna that corresponds to the device type
@@ -192,6 +219,9 @@ class AFE_chirp_experiment():
             self.dt_AFE=AFESAMNA_A3_PARAMETERS['dt']
 
     def evolve_afesim(self):
+        """
+        Evolve AFESim with the chirp input data and save the results
+        """
         afesim_spikes,_,_ = self.afesim((self.input_data, self.sample_rate))
 
         # Save AFESim results
@@ -200,6 +230,9 @@ class AFE_chirp_experiment():
         print(f"AFESim chirp test with fmin:{self.fmin}, fmax:{self.fmax}, completed")
 
     def evolve_afesamna(self):
+        """
+        Evolve AFESamna with the chirp input data and save the results
+        """
         duration, wave_obj = get_wave_object(audio_input_file=None, direct_data=(self.input_data,self.sample_rate))
         num_time_steps = int(duration/self.dt_AFE)  
         play_obj = wave_obj.play()
@@ -215,6 +248,9 @@ class AFE_chirp_experiment():
         print(f"AFESamna chirp test with fmin:{self.fmin}, fmax:{self.fmax}, completed")
         
     def evolve_afe(self, mode='AFESim'):
+        """
+        Call evolve for the specified AFE mode (AFESim or AFESamna)
+        """
         if mode=='AFESim':
             self.evolve_afesim()
         elif mode =='AFESamna':
@@ -223,7 +259,13 @@ class AFE_chirp_experiment():
             raise ValueError("Unrecognized afe mode, only supporting AFESamna or AFESim") 
         
     def plot_comparison(self,save_fig=False,min_spikes=0, max_spikes=14,normalize = False):
-
+        """
+        Load and plot the chirp response of the AFESim and AFESamna.
+        This plots aims to compare the outputs of the AFE in simulation vs the AFE in the chip.
+        Ideally we want the two plots to have similar activity, otherwise the user can run the AFESamna experiment again and change, 
+        for example, the background noise, or the distance between the xylo board and the speaker, or what they consider useful to figure out the best 
+        setting for their data and application.
+        """
         afesim_filename = "AFESim_chirp_test_results" + self.filename_tag + ".npy"
         afesamna_filename = "AFESamna_chirp_test_results" + self.filename_tag +".npy"
         afe_sim_sample=np.load(os.path.join(self.output_path, afesim_filename))

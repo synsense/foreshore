@@ -16,8 +16,8 @@ class XyloExperiment:
     """
     XyloExperiment contains all the shared functions to run a xylo experiment using one of the following modes:
     XyloSim: simulates only the SNN core and receives a 16xtimesteps input
-    XyloSamna: runs the SNN core live in a XyloAudio3 board and receives a 16xtimesteps input
-    XyloMonitor: runs a complete audio experiments on the board, getting input from the microphone and running the SNN on the XyloAudio3 board
+    XyloSamna: runs the SNN core live in a XyloA2 or XyloA3 board and receives a 16xtimesteps input
+    XyloMonitor: runs a complete audio experiments on the board, getting input from the microphone and running the SNN on the XyloA2 or XyloA3 board
 
     Note that XyloExperiment can not be used by itself. The user should instead instantiate XyloExperimentXyloSim, XyloExperimentXyloSamna,
     or XyloExperimentXyloMonitor (See deployment/xylo_deployment.py for extended information about each of these classes)
@@ -29,7 +29,7 @@ class XyloExperiment:
 
         Args:
             test_type (str): indicates which object from Xylo will be used for the experiemnt (xyloSim, xyloSamna, or xyloMonitor)
-            device_type (str): indicates which device the user wants to use for deploymetn (XyloA2 or XyloA3)
+            device_type (str): indicates which device the user wants to use for deployment (XyloA2 or XyloA3)
             model_path (str): path to the trained model specifications and checkpoints
             checkpoint_name (str): name of the checkpoints file
             partition(str): Indicates the partition data to be used to evaluate the model. Options are: 'train', 'val', or 'test' 

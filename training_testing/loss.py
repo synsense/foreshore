@@ -5,10 +5,19 @@ from torch import nn
 from abc import ABC, abstractmethod
 
 class BaseLoss(nn.Module, ABC):
-    """Calculates loss in forward call.
+    """
+    Abstract base class for custom loss functions in neural network training.
+
+    This class provides a framework for implementing loss functions that calculate
+    a weighted scalar loss during the forward pass. Subclasses must implement the
+    `calculate_loss` method to define the unweighted loss computation.
 
     Parameters:
-        weight (float): Weight to scale the loss
+        weight (float): Scaling factor applied to the final loss value. Default is 1.
+
+    Attributes:
+        weight (torch.Tensor): Registered buffer containing the loss weight as a
+            non-trainable tensor.
     """
 
     def __init__(self, weight: float = 1):
@@ -17,30 +26,11 @@ class BaseLoss(nn.Module, ABC):
 
     @abstractmethod
     def calculate_loss(self, data, output, preds, target, model, **kwargs):
-        """Calculate unweighted loss.
-
-        Parameters:
-            data: Input to the model
-            output: Model output
-            preds: Predictions
-            target: The target
-            model: Reference to the LightningModule
-        Returns:
-            torch.tensor: Unweighted scalar loss
-        """
         pass
 
     def forward(self, data, output, preds, target, model, **kwargs):
-        """Calculate weighted loss.
-
-        Parameters:
-            data: Input to the model
-            output: Model output
-            preds: Predictions
-            target: The target
-            model: Reference to the LightningModule
-        Returns:
-            torch.tensor: Scalar loss, weighted by self.weight
+        """
+        returns the weighted loss by multiplying the unweighted loss by self.weight.
         """
         return self.weight * self.calculate_loss(
             data=data, output=output, preds=preds, target=target, model=model, **kwargs
@@ -48,6 +38,27 @@ class BaseLoss(nn.Module, ABC):
 
 
 class BinaryPeakLoss(BaseLoss):
+    """
+    Loss function for binary classification based on peak membrane potential activity.
+
+    This loss encourages the readout neuron to exhibit high membrane potential (vmem)
+    activity around its peak for target samples (target == 1), while suppressing
+    activity for non-target samples (target == 0). The peak activity is computed as
+    an averaged sum over a sliding window of `max_interval` time steps starting from
+    the maximum activation point, with wraparound behavior at sequence boundaries.
+
+    Parameters:
+        max_interval (int): Number of consecutive time steps to average around the
+            peak for computing target loss.
+        weight_nontarget (float): Weighting factor applied to the non-target loss
+            component (when target == 0).
+
+    Attributes:
+        max_interval (int): Size of the averaging window around the peak.
+        weight_nontarget (float): Weight for non-target loss.
+        crit (nn.MSELoss): Mean squared error criterion used for both target and
+            non-target loss components.
+    """
     def __init__(self, max_interval: int, weight_nontarget: float):
         super().__init__()
         self.max_interval = max_interval
@@ -96,6 +107,31 @@ class BinaryPeakLoss(BaseLoss):
 
 
 class PeakLoss(BaseLoss):
+    """
+    Loss function for multiclass classification based on peak membrane potential activity.
+
+    This loss extends the binary peak loss concept to multiclass problems. For each
+    sample, it encourages the target class readout neuron to show high activity around
+    its peak while suppressing activity in all non-target class neurons. Peak activity
+    is computed as an averaged sum over `max_interval` consecutive time steps starting
+    from the maximum, with wraparound at sequence boundaries.
+
+    Parameters:
+        max_interval (int): Number of consecutive time steps to average around the
+            peak for computing target loss.
+        weight_nontarget (float): Weighting factor applied to the non-target loss
+            component (summed across all non-target classes).
+        n_classes (int): Total number of classes in the classification problem.
+        one_hot (bool): If True, expects target as one-hot encoded tensor and converts
+            it to class indices internally. Default is False.
+
+    Attributes:
+        max_interval (int): Size of the averaging window around the peak.
+        weight_nontarget (float): Weight for non-target loss.
+        n_classes (int): Number of output classes.
+        crit (nn.MSELoss): Mean squared error criterion used for loss computation.
+        one_hot (bool): Whether to convert one-hot targets to indices.
+    """
     def __init__(self,max_interval: int, weight_nontarget: float, n_classes: int, one_hot: bool=False):
         super().__init__()
         self.max_interval = max_interval
@@ -106,6 +142,13 @@ class PeakLoss(BaseLoss):
 
     # @staticmethod
     def calculate_loss(self, data, output, preds, target, model, **kwargs):
+        """
+        Loss computation:
+
+        - Target class: MSE between averaged peak activity and 1.5
+        - Non-target classes: Sum of MSE between each non-target neuron's vmem and 0
+        - Total loss = loss_target + weight_nontarget * loss_nontarget
+        """
         vmem = output
         max_interval = self.max_interval
         weight_nontarget = self.weight_nontarget
@@ -161,85 +204,30 @@ class PeakLoss(BaseLoss):
 
         return loss
 
-class PeakLoss_supress_background(BaseLoss):
-    def __init__(self,max_interval: int, weight_nontarget: float, n_classes: int, one_hot: bool=False):
-        super().__init__()
-        self.max_interval = max_interval
-        self.weight_nontarget = weight_nontarget
-        self.n_classes = n_classes
-        self.crit = nn.MSELoss()
-        self.one_hot = one_hot
-
-    # @staticmethod
-    def calculate_loss(self, data, output, preds, target, model, **kwargs):
-        vmem = output
-        max_interval = self.max_interval
-        weight_nontarget = self.weight_nontarget
-        n_classes = self.n_classes
-
-        nr_samples = vmem.size()[0]
-        nr_time_steps = vmem.size()[1]
-        batch_indices = torch.arange(nr_samples).long()
-
-        if self.one_hot:
-            target = target.argmax(axis=1)
-
-        if (target != 3).any():
-            samples_no_background = torch.where(target!=3)[0]
-            target_no_background = target[torch.where(target!=3)[0]]
-            n_samples_no_background = torch.arange(samples_no_background.shape[0]).long()
-            
-            vmem_all_no_backgorund = vmem[samples_no_background, :, :]
-            vmem_target = vmem_all_no_backgorund[n_samples_no_background, :, target_no_background]
-            max_indices_start = vmem_target.max(1)[1]
-            max_indices = torch.clone(max_indices_start)
-
-            vmem_max_target = vmem_target[n_samples_no_background, max_indices] / max_interval
-            for i in range(1, max_interval):
-                max_indices = torch.clip(max_indices + 1, max=nr_time_steps)
-                # when we reach the end of the array we jump back to the first max_index
-                max_indices[max_indices == nr_time_steps] = max_indices_start[
-                    max_indices == nr_time_steps
-                ]
-                vmem_max_target += vmem_target[n_samples_no_background, max_indices] / max_interval
-
-            # target readout neuron should be active
-            loss_target = self.crit(vmem_max_target, torch.ones_like(vmem_max_target) * 1.5)
-
-            loss_nontarget = 0
-            max_indices_start = vmem[batch_indices, :, target].max(1)[1]
-            # other readout neuron should be silent
-            for i in range(1, n_classes):
-                vmem_nontarget = vmem[batch_indices, :, (target + i) % n_classes]
-                max_indices = torch.clone(max_indices_start)
-                vmem_max_nontarget = (
-                    vmem_nontarget[batch_indices, max_indices] / max_interval
-                )
-                for i in range(1, max_interval):
-                    max_indices = torch.clip(max_indices + 1, max=nr_time_steps)
-                    # when we reach the end of the array we jump back to the first max_index
-                    max_indices[max_indices == nr_time_steps] = max_indices_start[
-                        max_indices == nr_time_steps
-                    ]
-                    vmem_max_nontarget += (
-                        vmem_nontarget[batch_indices, max_indices] / max_interval
-                    )
-                loss_nontarget += self.crit(
-                    vmem_nontarget, torch.zeros_like(vmem_nontarget)
-                )
-        if (target == 3).any():
-            samples_background = torch.where(target==3)[0]
-            # all readout neurons should be silent
-            vmem_off = vmem[samples_background, :, :]
-            loss_nontarget += self.crit(vmem_off, torch.zeros_like(vmem_off))
-
-        # add losses
-        loss = loss_target
-        loss += weight_nontarget * loss_nontarget
-
-        return loss
-
 class VmemLoss(BaseLoss):
+    """
+    Loss function based on membrane potential within specified time windows.
+
+    This loss encourages target class neurons to maintain high membrane potential
+    within a defined reaction window and optionally after it, while keeping all
+    non-target neurons silent throughout the entire sequence.
+
+    Parameters:
+        reaction_window (List[int]): Two-element list [start, end] specifying the
+            time window indices where target neurons should be active.
+        weight_target_post_reaction (float): Weighting factor for the post-reaction
+            window loss component (activity after reaction_window[1]).
+        weight_nontarget (float): Weighting factor for the non-target loss component.
+        n_classes (int): Total number of classes in the classification problem.
+
+    Attributes:
+        reaction_window (List[int]): Time window for target activation.
+        weight_target_post_reaction (float): Weight for post-reaction loss.
+        weight_nontarget (float): Weight for non-target loss.
+        n_classes (int): Number of output classes.
+        crit (nn.MSELoss): Mean squared error criterion used for loss computation.
+
+    """
     def __init__(
         self,
         reaction_window: List,
@@ -255,7 +243,16 @@ class VmemLoss(BaseLoss):
         self.crit = nn.MSELoss()
 
     # @staticmethod
-    def calculate_loss(self, data, output, preds, target, model, **kwargs):
+    def calculate_loss(self, data, output, preds, target, model, **kwargs):   
+        """
+        Loss computation:
+            - Reaction window: MSE between target neuron vmem and 1.5
+            - Post-reaction window (if sequence extends beyond reaction_window[1]):
+                MSE between target neuron vmem and 1.5, weighted by weight_target_post_reaction
+            - Non-target neurons: Sum of MSE between each non-target neuron's vmem and 0
+            - Total loss = loss_reaction_window + weight_target_post_reaction * loss_post_reaction
+                + weight_nontarget * loss_nontarget
+        """
         vmem = output
 
         nr_time_steps = vmem.size()[1]
@@ -303,6 +300,37 @@ class VmemLoss(BaseLoss):
 
 
 class SpikeLoss(BaseLoss):
+    """
+    Loss function based on average spike probability within specified time windows.
+
+    This loss encourages target class neurons to emit spikes at a target probability
+    within a defined reaction window and optionally after it, while non-target neurons
+    should emit spikes at a specified (typically low) probability throughout the
+    entire sequence.
+
+    Parameters:
+        reaction_window (List[int]): Two-element list [start, end] specifying the
+            time window indices where target neurons should spike.
+        spike_probability_target (float): Target average spike probability for target
+            neurons (both in reaction window and post-reaction).
+        spike_probability_nontarget (float): Target average spike probability for
+            non-target neurons.
+        weight_target_post_reaction (float): Weighting factor for the post-reaction
+            window loss component.
+        weight_nontarget (float): Weighting factor for the non-target loss component.
+        n_classes (int): Total number of classes in the classification problem.
+
+    Attributes:
+        reaction_window (List[int]): Time window for target spiking.
+        spike_probability_target (float): Target spike probability for target neurons.
+        spike_probability_nontarget (float): Target spike probability for non-target neurons.
+        weight_target_post_reaction (float): Weight for post-reaction loss.
+        weight_nontarget (float): Weight for non-target loss.
+        n_classes (int): Number of output classes.
+        crit (nn.MSELoss): Mean squared error criterion used for loss computation.
+
+
+    """
     def __init__(
         self,
         reaction_window: List,
@@ -323,6 +351,16 @@ class SpikeLoss(BaseLoss):
 
     # @staticmethod
     def calculate_loss(self, data, output, preds, target, model, **kwargs):
+        """
+        Loss computation:
+            - Reaction window: MSE between mean target spike activity and spike_probability_target
+            - Post-reaction window (if sequence extends beyond reaction_window[1]):
+                MSE between mean target spike activity and spike_probability_target,
+                weighted by weight_target_post_reaction
+            - Non-target neurons: Sum of MSE between mean spike activity and spike_probability_nontarget
+            - Total loss = loss_reaction_window + weight_target_post_reaction * loss_post_reaction
+                + weight_nontarget * loss_nontarget
+        """
         spikes = output
 
         nr_time_steps = spikes.size()[1]
@@ -386,21 +424,37 @@ class SpikeLoss(BaseLoss):
 
 class MultilabelBinaryPeakLoss(BaseLoss):
     """
-    Calculate the peak loss for a binary classification problem, when using 
-    multilabel data for training.
+    Binary peak loss for multilabel classification with embedded noise periods.
+
+    This loss is designed for binary classification tasks where the input signal
+    contains an audio segment of interest embedded within noise. It separately
+    penalizes activity during the audio period (based on the multilabel target)
+    and during the noise periods (always suppressed).
 
     Parameters:
-        max_interval (int): size of the interval to calculate the loss 
-        weight_nontarget (float): weight to multiply the loss when comparing the vmem with the non target criteria (zero)
-        weight_nontarget_noise (float): weight to multiply the loss when comparing the vmem 
-                                        during the time window where the embedded noise is present
+        dt (float): Time step duration of the model in seconds.
+        max_interval (int): Number of consecutive time steps to average around the
+            peak for computing target loss during the audio period.
+        weight_nontarget (float): Weighting factor for the non-target loss during
+            the audio period (when audio is not present).
+        weight_nontarget_noise (float): Weighting factor for the loss during noise
+            periods (before and after the audio segment).
+        audio_length (int): Duration of the audio segment in seconds.
+        noise_length (int): Duration of the embedded noise in seconds.
+        two_sided (bool): If True, noise is present both before and after the audio;
+            if False, noise is only before the audio.
 
-        crit: criterion to be use for the loss (MSE)
-        dt (float): dt of the model
-        audio_length (int) : duration of the audio class duration in seconds
-        noise_length (int) : duration of the noise added to the sound class in seconds
-        two_sided (bool): weather the noise was added to the sample at the beginning and at the end
+    Attributes:
+        dt (float): Model time step.
+        max_interval (int): Averaging window size around peak.
+        weight_nontarget (float): Weight for non-target audio period loss.
+        weight_nontarget_noise (float): Weight for noise period loss.
+        audio_length (int): Audio duration in seconds.
+        noise_length (int): Noise duration in seconds.
+        two_sided (bool): Whether noise surrounds audio on both sides.
+        crit (nn.MSELoss): Mean squared error criterion.
     """
+
     def __init__(self, dt: float, max_interval: int, 
                  weight_nontarget: float, weight_nontarget_noise: float,
                  audio_length: int, noise_length: int, two_sided: bool):
@@ -417,9 +471,16 @@ class MultilabelBinaryPeakLoss(BaseLoss):
 
     # @staticmethod
     def calculate_loss(self, data, output, preds, target, model, **kwargs):
+        """
+        Loss computation:
+            - Audio period with target present: MSE between averaged peak vmem and 1.5
+            - Audio period without target: MSE between vmem and 0
+            - Noise periods (lead and trail): MSE between vmem and 0
+            - Total loss = loss_target + weight_nontarget * loss_nontarget
+                + weight_nontarget_noise * (loss_noise_lead + loss_noise_trail)
+        """
         signal_length_sec = self.audio_length
         audio_target_location = torch.arange(0,self.audio_length,1)
-        noise_location = torch.tensor([0,4])
         if self.two_sided:
             audio_target_location += self.noise_length
             signal_length_sec += self.noise_length * 2
@@ -493,15 +554,29 @@ class MultilabelBinaryPeakLoss(BaseLoss):
     
 class BinaryLatencyControlPeakLoss(BaseLoss):
     """
-    Calculate the loss for a binary classification problem controlling the time window where
-    the peak loss should be calculated.
+    Binary peak loss with explicit control over the reaction time window.
+
+    This loss function is designed for binary classification where the timing of
+    neural response matters. It encourages target neurons to be silent before a
+    specified reaction window, active within the window, and optionally active
+    (but at reduced level) after the window. Non-target neurons should remain
+    silent throughout.
 
     Parameters:
-        max_interval (int): size of the interval to calculate the loss 
-        weight_nontarget (float): weight to multiply the loss when comparing the vmem with the non target criteria (zero)
-        weight_pre_reaction_window (float): weight to multiply the loss when comparing the vmem outside the reaction window
-        crit: criterion to be use for the loss (MSE)
-        reaction_window (tupple) : the time window (start and en times) when the peak loss should be calculated
+        max_interval (int): Number of consecutive time steps to average around the
+            peak within the reaction window.
+        weight_nontarget (float): Weighting factor for the non-target loss component.
+        weight_pre_reaction_window (float): Weighting factor for suppressing activity
+            in the pre-reaction window (before reaction_window[0]).
+        reaction_window (List[int]): Two-element list [start, end] specifying the
+            time window where target neurons should exhibit peak activity.
+
+    Attributes:
+        max_interval (int): Averaging window size around peak within reaction window.
+        weight_nontarget (float): Weight for non-target loss.
+        weight_pre_reaction_window (float): Weight for pre-reaction suppression.
+        reaction_window (List[int]): Time window for target activation.
+        crit (nn.MSELoss): Mean squared error criterion.
     """
 
     def __init__(self, max_interval: int, weight_nontarget: float, weight_pre_reaction_window: float, reaction_window: list):
@@ -514,6 +589,14 @@ class BinaryLatencyControlPeakLoss(BaseLoss):
 
     # @staticmethod
     def calculate_loss(self, data, output, preds, target, model, **kwargs):
+        """
+        Loss computation:
+            - Pre-reaction window (target samples): MSE between vmem and 0, weighted
+            - Reaction window (target samples): MSE between averaged peak vmem and 1.5
+            - Post-reaction window (target samples, if present): MSE between vmem and 0.5
+            - Non-target samples: MSE between vmem and 0 across all time steps
+            - Total loss = loss_target + loss_out_reaction_window + weight_nontarget * loss_nontarget
+        """
         vmem = output
         max_interval = self.max_interval
         weight_nontarget = self.weight_nontarget
