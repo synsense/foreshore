@@ -29,7 +29,7 @@ class XyloExperiment:
 
         Args:
             test_type (str): indicates which object from Xylo will be used for the experiemnt (xyloSim, xyloSamna, or xyloMonitor)
-            device_type (str): indicates which device the user wants to use for deploymetn (XyloA2 or XyloA3)
+            device_type (str): indicates which device the user wants to use for deployment (XyloA2 or XyloA3)
             model_path (str): path to the trained model specifications and checkpoints
             checkpoint_name (str): name of the checkpoints file
             partition(str): Indicates the partition data to be used to evaluate the model. Options are: 'train', 'val', or 'test' 
