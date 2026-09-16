@@ -6,7 +6,7 @@ import numpy as np
 from pathlib import Path
 repo_path = str(Path(__file__).parent.parent)
 sys.path.append(str(repo_path))
-from training_testing.data_module import RaresoundsDataModule as DataModule
+from training_testing.data_module import YourDataModule as DataModule
 
 def prepare_evaluation_data(txt_file,partition,model_path):
     """
