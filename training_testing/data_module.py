@@ -16,7 +16,7 @@ from utils.cache_utils import create_config_str
 
 class YourDataModule(pl.LightningDataModule):
     """
-    Load and preprocess the data for your dataset ``YourDataSet``.
+    Load and preprocess the data for your dataset `YourDataSet`.
     Create data loaders for training/validation/testing, and applying optional transforms to the data.
 
     Args:
@@ -33,9 +33,9 @@ class YourDataModule(pl.LightningDataModule):
         cache_path (Optional[str], optional): optional path for storing cache. By default cache is stored under the data package directory. Defaults to None.
         transform (Optional[Iterable[Callable]], optional): An optional list of callables that will be applied to each data sample. Defaults to None.
         target_transform (Optional[Iterable[Callable]], optional): An optional list of callables that will be applied to each label. Defaults to None.
-        auto_balance_train_set (bool, optional): When you have an imbalanced classes after slicing the raw events, setting this as True will add a ``WeightedRandomSampler`` to the train dataloader which can solve the class im-balancing.. Defaults to True.
-        auto_balance_val_set (bool, optional): When you have an imbalanced classes after slicing the raw events, setting this as True will add a ``WeightedRandomSampler`` to the validation dataloader which can solve the class im-balancing... Defaults to False.
-        auto_balance_test_set (bool, optional): When you have an imbalanced classes after slicing the raw events, setting this as True will add a ``WeightedRandomSampler`` to the test dataloader which can solve the class im-balancing... Defaults to False.
+        auto_balance_train_set (bool, optional): When you have an imbalanced classes after slicing the raw events, setting this as True will add a `WeightedRandomSampler` to the train dataloader which can solve the class im-balancing.. Defaults to True.
+        auto_balance_val_set (bool, optional): When you have an imbalanced classes after slicing the raw events, setting this as True will add a `WeightedRandomSampler` to the validation dataloader which can solve the class im-balancing... Defaults to False.
+        auto_balance_test_set (bool, optional): When you have an imbalanced classes after slicing the raw events, setting this as True will add a `WeightedRandomSampler` to the test dataloader which can solve the class im-balancing... Defaults to False.
         direct_cached_data (str, optional): direct path to the cached data. This option bypass the cache_path, which usually needs to recalculate the hash to open the correct data.
     """
 
@@ -116,7 +116,7 @@ class YourDataModule(pl.LightningDataModule):
         uses it.
 
         Args:
-            stage (Optional[str], optional): either ``'fit'``, ``'validate'``, ``'testing'``, or ``'predict'``. Defaults to None
+            stage (Optional[str], optional): either `'fit'`, `'validate'`, `'testing'`, or `'predict'`. Defaults to None
         """
         self.train_data, self.train_sample_weights = self.__get_dataset(
             "train", self.auto_balance_train_set
@@ -137,11 +137,11 @@ class YourDataModule(pl.LightningDataModule):
         as well as the transforms.
 
         Args:
-            partition (str): either ``'training'``, ``'validation'``, or ``'testing'``
+            partition (str): either `'training'`, `'validation'`, or `'testing'`
 
         Returns:
             Tuple[Union[YourDataSet, DiskCachedDataset], Optional[np.ndarray]]:
-                dataset: a wrappper around ``YourDataSet``  itself. 
+                dataset: a wrappper around `YourDataSet`  itself. 
                 Save the processed samples to hard-drive for the sake of re-usability.
                 sample_weights: sample weights for `WeightedRandomSampler`
         """
@@ -309,7 +309,7 @@ class YourDataModule(pl.LightningDataModule):
             partition (str): subfolder name for a partition.
 
         Returns:
-            str: a cache directory like ``'/home/my_Datasets/YourDataSet/cache/865fa4eea41e53c9c9a22a8b9b74c49c/train'``
+            str: a cache directory like `'/home/my_Datasets/YourDataSet/cache/865fa4eea41e53c9c9a22a8b9b74c49c/train'`
         """
         __dir = self.cache_path
         cache_dir = os.path.join(__dir, "cache", self.cache_id, partition)
@@ -325,11 +325,11 @@ class YourDataModule(pl.LightningDataModule):
         batch_size
     ) -> DataLoader:
         """
-        Construct a dataloader with an optional ``WeightedRandomSampler``
+        Construct a dataloader with an optional `WeightedRandomSampler`
 
         Args:
             dataset (Union[YourDataSet, DiskCachedDataset]): the source dataset
-            sample_weights (Optional[np.ndarray]): ``WeightedRandomSampler`` weights
+            sample_weights (Optional[np.ndarray]): `WeightedRandomSampler` weights
             shuffle (bool): shuffle the sample order or not
 
         Returns:
