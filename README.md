@@ -74,26 +74,9 @@ Note that in the rare-sound branch we have ran the experiemnts and also plot and
 For this test, the user must connect a xylo board and a speaker to the PC.
 `XyloExperimentXyloMonitor` is very similar to the experiments using `XyloSim` and `XyloSamna`.
 However, the input is different: in this mode, we are using the AFE front-end. 
-Thus, the input of this test is a real audio.
-
-We prodive the audio paths to run the rare-sound test under `deployment/config_{data_id}_val`
-However, note that this data can only be access once the user has cloned the data repo, and re-structure the paths using DemoAudios:
-
-```
-partition = "val"
-config_id = "e629ae9704ff377e96ffa1e86431c56f06297e9d"
-data_repo_path = {path_to_local_data_repository}
-
-demo_audios = DemoAudios(partition=partition, 
-                    config_id=config_id, 
-                    data_repo_path=data_repo_path)
-
-
-# Update the general config with the local data repo path
-config_test_audios = demo_audios.update_audio_paths()
-```
-
-The user can refer to the `XyloExperimentXyloMonitor` documentation and use `xyloMonitor_test.py` to run their XyloMonitor experiments
+Thus, the input of this test is a real audio. XyloExperimentXyloMonitor` finds the json file inside the data file saved during the training process (data.txt)
+This json file contains a dictionary with the original audio paths used for training, validation and test. This is important since we want to make sure to use the correct audios for evaluation.
+The user can refer to the `XyloExperimentXyloMonitor` documentation and use `xyloMonitor_test.py` to run their own XyloMonitor experiments.
 
 ## Debugging tools 
 'My results in XyloSim and XyloSamna are great but my model performance decays when using XyloMonitor, what do I do?'
