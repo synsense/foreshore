@@ -16,11 +16,14 @@ test_type = 'xyloSamna'
 record_power = False
 record_states = False
 output_mode = "Vmem"
-new_thrs = [500, 200, 600, 420] #None
+#Choose the thresholds you would like to use for the experiments. 
+# If None, the experiemnt will use the default quantized threhsolds
+# Set new_thrs only when you know why the thrs need to be modified or to explore possible changes on the original thrs
+new_thrs = [...,...,...,...] 
 
 # ------------------------------------------- MODEL PATHS ------------------------------------------- #
-model_path = os.path.join(repo_path,"experiments/trained_checkpoints/729129497103821540/f6130c543f0c474182812fef1feffcee/")
-trained_model = "checkpoints/epoch=01-acc_macro=0.4328-th=0.60.pt"
+model_path = os.path.join(repo_path,"experiments/trained_checkpoints/.../")
+trained_model = "checkpoints/your_trained_checkpoint.pt"
 
 # -------------------------------------------- RUN TEST --------------------------------------------- #
 xylo_experiment = XyloExperimentXyloSamna(test_type=test_type, 
@@ -35,7 +38,7 @@ xylo_experiment.load_results()
 
 # ----------------------------------------ANALYSIS AND PLOTS ---------------------------------------- #
 xylo_experiment.calculate_metrics(extra_num_classes=2, thr_out=new_thrs)
-class_names = ['glass_break', 'gun_shot', 'scream', 'background']
+class_names = ['classA', 'classB', 'classC', 'classD']
 extra_class_names = ['no spikes','multiple outputs']
 figure = xylo_experiment.plot_metric_results(class_names=class_names, 
                                              extra_class_names=extra_class_names, 

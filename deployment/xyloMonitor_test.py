@@ -13,11 +13,15 @@ test_type = 'xyloHdk'
 record_power = False
 divisive_norm = True
 output_mode = "Vmem"
-new_thrs = [359,180,413,600]
+#Choose the thresholdz you would like to use for the experiments. 
+# If None, the experiemnt will use the default quantized threhsolds
+# Set new_thrs only when you know why the thrs need to be modified, for example by running the vmem_analysis_xyloMonitor.ipyb
+# or to explore possible changes on the original thrs
+new_thrs = [...,...,...,...] 
 
 # ------------------------------------------- MODEL PATHS ------------------------------------------- #
-model_path = os.path.join(repo_path,"experiments/trained_checkpoints/729129497103821540/f6130c543f0c474182812fef1feffcee/")
-trained_model = "checkpoints/epoch=01-acc_macro=0.4328-th=0.60.pt"
+model_path = os.path.join(repo_path,"experiments/trained_checkpoints/.../")
+trained_model = "checkpoints/your_trained_checkpoint.pt"
 partition = "val"
 # -------------------------------------------- RUN TEST --------------------------------------------- #
 xylo_experiment = XyloExperimentXyloMonitor(test_type=test_type,
@@ -37,7 +41,7 @@ xylo_experiment.set_up(divisive_norm=divisive_norm)
 xylo_experiment.run(record_power=record_power, verbose=True)
 
 # ------------------------------------------ TEST ANALYSIS ------------------------------------------- #
-class_names = ['glass_break', 'gun_shot', 'scream', 'background']
+class_names = ['classA', 'classB', 'classC', 'classD']
 extra_class_names = ['no spikes','multiple outputs']
 xylo_experiment.load_results()
 xylo_experiment.calculate_metrics(extra_num_classes=2, thr_out=new_thrs)
