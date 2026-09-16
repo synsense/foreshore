@@ -154,7 +154,7 @@ class XyloExperimentXyloSamna(XyloExperiment):
 
         Args:
             test_type (str): indicates which object from Xylo will be used for the experiemnt (xyloSim, xyloSamna, or xyloMonitor)
-            device_type (str): indicates which device the user wants to use for deploymetn (XyloA2 or XyloA3)
+            device_type (str): indicates which device the user wants to use for deployment (XyloA2 or XyloA3)
             model_path (str): path to the trained model specifications and checkpoints
             checkpoint_name (str): name of the checkpoints file 
             output_mode (str, optional): mode in which the Xylo object will be set to ("Spike" or "Vmem"). Default "Spike".
@@ -289,7 +289,7 @@ class XyloExperimentXyloMonitor(XyloExperiment):
 
         Args:
             test_type (str): indicates which object from Xylo will be used for the experiemnt (xyloSim, xyloSamna, or xyloMonitor)
-            device_type (str): indicates which device the user wants to use for deploymetn (XyloA2 or XyloA3)
+            device_type (str): indicates which device the user wants to use for deployment (XyloA2 or XyloA3)
             model_path (str): path to the trained model specifications and checkpoints
             checkpoint_name (str): name of the checkpoints file 
             output_mode (str, optional): mode in which the Xylo object will be set to ("Spike" or "Vmem"). Default "Spike".
