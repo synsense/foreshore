@@ -2,9 +2,9 @@ import torch
 from torch import Tensor
 from typing import Optional
 from torch import FloatTensor
-from thunder.audio.predictions import Predict
+# from predictions import Predict
 from torchmetrics.utilities.compute import _safe_divide
-from thunder.audio.metrics.stat_scores import __torch2ts_scalar
+from stat_scores import __torch2ts_scalar
 from torchmetrics.classification.stat_scores import BinaryStatScores
 from torchmetrics.classification.stat_scores import MulticlassStatScores
 from torchmetrics.functional.classification.stat_scores import (

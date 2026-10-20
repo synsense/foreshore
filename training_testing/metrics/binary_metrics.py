@@ -1,9 +1,13 @@
 import torch
-from torch import Tensor
+from torch import Tensor, FloatTensor
 from typing import Optional
 from torchmetrics.utilities.compute import _safe_divide
-from thunder.audio.metrics.stat_scores import __torch2ts_scalar
+from metrics.stat_scores import __torch2ts_scalar
 from torchmetrics.classification.stat_scores import BinaryStatScores
+
+class Predict:
+    def __call__(self, signal: FloatTensor) -> FloatTensor:
+        pass
 
 #---------------------------------------------------------------#
 # Create or modify confussion matrix
