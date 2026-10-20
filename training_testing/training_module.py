@@ -192,7 +192,7 @@ class TrainingRockpoolModule(LightningModule):
     def predict(self, outputs: torch.tensor):
         """Predict overrides and disables the base module predict method."""
         raise NotImplementedError(
-            "`ThunderModuleRockpool` does not have a predict implementation"
+            "`TrainingRockpoolModule` does not have a predict implementation"
         )
 
     def register_metrics(self, metrics):

@@ -224,12 +224,12 @@ class YourDataModule(pl.LightningDataModule):
                 length: 48000
                 axis: 1
                 
-            - class_path: thunder.audio.transforms.to_spike_transform.AFESim3
+            - class_path: transforms.to_spike_transform.AFESim3
             init_args:
                 fs: 16000
                 dt: *dt
             
-            - class_path: thunder.audio.transforms.basic_transforms.SwapAxes
+            - class_path:transforms.basic_transforms.SwapAxes
             ...
             ...
             ...
