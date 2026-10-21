@@ -16,12 +16,12 @@ from utils.cache_utils import create_config_str
 
 class RaresoundsDataModule(pl.LightningDataModule):
     """Load and preprocess the ``MIVIAAudioEvents``. Create data loaders for
-    training/validation/testing, and applying optional transforms to the data.
+    train/val/test, and applying optional transforms to the data.
 
     Args:
-        batch_size_train (int): The number of data samples bundled up in one mini batch from the training partition.
-        batch_size_val (int): The number of data samples bundled up in one mini batch from the validation partition.
-        batch_size_test (int): The number of data samples bundled up in one mini batch from the testing partition.
+        batch_size_train (int): The number of data samples bundled up in one mini batch from the train partition.
+        batch_size_val (int): The number of data samples bundled up in one mini batch from the val partition.
+        batch_size_test (int): The number of data samples bundled up in one mini batch from the test partition.
         batch_class_distribution (list): percentages indicating the probability of each dataset class appearing in the batch 
         params_dataset (int, optional): dataset parameters
         num_workers (int, optional): The number of threads for the dataloader. Defaults to 4.
@@ -33,7 +33,7 @@ class RaresoundsDataModule(pl.LightningDataModule):
         transform (Optional[Iterable[Callable]], optional): An optional list of callables that will be applied to each data sample. Defaults to None.
         target_transform (Optional[Iterable[Callable]], optional): An optional list of callables that will be applied to each label. Defaults to None.
         auto_balance_train_set (bool, optional): When you have an imbalanced classes after slicing the raw events, setting this as True will add a ``WeightedRandomSampler`` to the train dataloader which can solve the class im-balancing.. Defaults to True.
-        auto_balance_val_set (bool, optional): When you have an imbalanced classes after slicing the raw events, setting this as True will add a ``WeightedRandomSampler`` to the validation dataloader which can solve the class im-balancing... Defaults to False.
+        auto_balance_val_set (bool, optional): When you have an imbalanced classes after slicing the raw events, setting this as True will add a ``WeightedRandomSampler`` to the val dataloader which can solve the class im-balancing... Defaults to False.
         auto_balance_test_set (bool, optional): When you have an imbalanced classes after slicing the raw events, setting this as True will add a ``WeightedRandomSampler`` to the test dataloader which can solve the class im-balancing... Defaults to False.
     """
 
@@ -99,20 +99,20 @@ class RaresoundsDataModule(pl.LightningDataModule):
 
 
     def setup(self, stage: Optional[str] = None) -> None:
-        """Called at the beginning of fit (train + validate), validate, testing, or predict. Lightning
+        """Called at the beginning of fit (train + validate), validate, test, or predict. Lightning
         uses it.
 
         Args:
-            stage (Optional[str], optional): either ``'fit'``, ``'validate'``, ``'testing'``, or ``'predict'``. Defaults to None
+            stage (Optional[str], optional): either ``'fit'``, ``'validate'``, ``'test'``, or ``'predict'``. Defaults to None
         """
         self.train_data, self.train_sample_weights = self.__get_dataset(
-            "training", self.auto_balance_train_set
+            "train", self.auto_balance_train_set
         )
         self.val_data, self.val_sample_weights = self.__get_dataset(
-            "validation", self.auto_balance_val_set
+            "val", self.auto_balance_val_set
         )
         self.test_data, self.test_sample_weights = self.__get_dataset(
-            "testing", self.auto_balance_test_set
+            "test", self.auto_balance_test_set
         )
 
     def __get_dataset(
@@ -121,16 +121,16 @@ class RaresoundsDataModule(pl.LightningDataModule):
         """Prepare the dataset and make it ready for caching.
 
         Args:
-            partition (str): either ``'training'``, ``'validation'``, or ``'testing'``
+            partition (str): either ``'train'``, ``'val'``, or ``'test'``
 
         Returns:
             Tuple[Union[MIVIAAudioEvents, DiskCachedDataset], Optional[np.ndarray]]:
                 dataset: a wrappper around ``MIVIAAudioEvents`` or the ``MIVIAAudioEvents`` itself. Save the processed samples to hard-drive for the sake of re-usability.
                 sample_weights: sample weights for `WeightedRandomSampler`
         """
-        if partition not in ["training", "validation", "testing"]:
+        if partition not in ["train", "val", "test"]:
             raise ValueError(
-                "Unrecognized partition: 'training', 'validation' and 'testing' available!"
+                "Unrecognized partition: 'train', 'val' and 'test' available!"
             )
 
         dataset = MIVIAAudioEvents(
@@ -170,7 +170,7 @@ class RaresoundsDataModule(pl.LightningDataModule):
 
         Args:
             dataset (MIVIAAudioEvents): Target dataset
-            partition (str): one of ["training", "validation", "testing"]
+            partition (str): one of ["train", "val", "test"]
 
         Returns:
             np.ndarray: Sample weights for `WeightedRandomSampler`
@@ -221,7 +221,7 @@ class RaresoundsDataModule(pl.LightningDataModule):
             shuffle (bool): shuffle the sample order or not
 
         Returns:
-            DataLoader: the dataloader for the partition "training", "validation" or "testing"
+            DataLoader: the dataloader for the partition "train", "val" or "test"
         """
         if sample_weights is not None:
             sampler = WeightedRandomSampler(sample_weights, num_samples=len(dataset))
