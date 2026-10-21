@@ -11,12 +11,12 @@ from torch.utils.data import DataLoader, WeightedRandomSampler
 
 repo_path = str(Path(__file__).parent.parent)
 sys.path.append(repo_path)
-from your_dataset_repo.dataset import DATA_PATH, YourDataSet
+# from your_dataset_repo.dataset import DATA_PATH, YourDataSet
 from utils.cache_utils import create_config_str
 
-class YourDataModule(pl.LightningDataModule):
+class ForeshoreDataModule(pl.LightningDataModule):
     """
-    Load and preprocess the data for your dataset `YourDataSet`.
+    Load and preprocess the data for a given dataset `DataSet`.
     Create data loaders for training/validation/testing, and applying optional transforms to the data.
 
     Args:
@@ -68,9 +68,6 @@ class YourDataModule(pl.LightningDataModule):
         self.prefetch_factor = prefetch_factor
         self.cache_dataset = cache_dataset
         self.reset_cache = reset_cache
-        self.cache_path = (
-            os.path.dirname(DATA_PATH) if cache_path is None else cache_path
-        )
         self.batch_class_distribution = np.array(batch_class_distribution)
         self.direct_cached_data = direct_cached_data
 
@@ -118,19 +115,17 @@ class YourDataModule(pl.LightningDataModule):
         Args:
             stage (Optional[str], optional): either `'fit'`, `'validate'`, `'testing'`, or `'predict'`. Defaults to None
         """
-        self.train_data, self.train_sample_weights = self.__get_dataset(
+        self.train_data, self.train_sample_weights = self._get_dataset(
             "train", self.auto_balance_train_set
         )
-        self.val_data, self.val_sample_weights = self.__get_dataset(
+        self.val_data, self.val_sample_weights = self._get_dataset(
             "val", self.auto_balance_val_set
         )
-        self.test_data, self.test_sample_weights = self.__get_dataset(
+        self.test_data, self.test_sample_weights = self._get_dataset(
             "test", self.auto_balance_test_set
         )
 
-    def __get_dataset(
-        self, partition: str, auto_balance: bool
-    ) -> Tuple[Union[YourDataSet, DiskCachedDataset], Optional[np.ndarray]]:
+    def _get_dataset(self, partition: str, auto_balance: bool):
         """
         Prepare the dataset and make it ready for caching.
         This is where the dataset is called with the dataset parameters specified in the __init__,
@@ -140,8 +135,8 @@ class YourDataModule(pl.LightningDataModule):
             partition (str): either `'training'`, `'validation'`, or `'testing'`
 
         Returns:
-            Tuple[Union[YourDataSet, DiskCachedDataset], Optional[np.ndarray]]:
-                dataset: a wrappper around `YourDataSet`  itself. 
+            Tuple[Union[DataSet, DiskCachedDataset], Optional[np.ndarray]]:
+                dataset: a wrappper around `DataSet`  itself. 
                 Save the processed samples to hard-drive for the sake of re-usability.
                 sample_weights: sample weights for `WeightedRandomSampler`
         """
@@ -271,15 +266,13 @@ class YourDataModule(pl.LightningDataModule):
             )
         return dataset, sample_weights
 
-    def __create_sample_weights(
-        self, dataset: YourDataSet, partition: str
-    ) -> np.ndarray:
+    def _create_sample_weights(self, dataset, partition: str):
         """
         Process the dataset and obtain the sample weights, based on the number of samples available for each class.
         This process helps to balance the data.
 
         Args:
-            dataset (YourDataSet): Target dataset
+            dataset (DataSet): Target dataset
             partition (str): one of ["training", "validation", "testing"]
 
         Returns:
@@ -309,7 +302,7 @@ class YourDataModule(pl.LightningDataModule):
             partition (str): subfolder name for a partition.
 
         Returns:
-            str: a cache directory like `'/home/my_Datasets/YourDataSet/cache/865fa4eea41e53c9c9a22a8b9b74c49c/train'`
+            str: a cache directory like `'/home/my_Datasets/DataSet/cache/865fa4eea41e53c9c9a22a8b9b74c49c/train'`
         """
         __dir = self.cache_path
         cache_dir = os.path.join(__dir, "cache", self.cache_id, partition)
@@ -319,7 +312,7 @@ class YourDataModule(pl.LightningDataModule):
 
     def __get_dataloader(
         self,
-        dataset: Union[YourDataSet, DiskCachedDataset],
+        dataset,#: Union[YourDataSet, DiskCachedDataset],
         sample_weights: Optional[np.ndarray],
         shuffle: bool,
         batch_size
@@ -328,7 +321,7 @@ class YourDataModule(pl.LightningDataModule):
         Construct a dataloader with an optional `WeightedRandomSampler`
 
         Args:
-            dataset (Union[YourDataSet, DiskCachedDataset]): the source dataset
+            dataset (Union[DataSet, DiskCachedDataset]): the source dataset
             sample_weights (Optional[np.ndarray]): `WeightedRandomSampler` weights
             shuffle (bool): shuffle the sample order or not
 
