@@ -1,20 +1,17 @@
 import os
 import sys
-import logging
 import numpy as np
 from pathlib import Path
-import pytorch_lightning as pl
 from tonic import DiskCachedDataset
-from torchvision.transforms import Compose
 from typing import Callable, Iterable, Optional, Tuple, Union
-from torch.utils.data import DataLoader, WeightedRandomSampler
 
 repo_path = str(Path(__file__).parent.parent)
 sys.path.append(repo_path)
 from mivia_audio_events.dataset import DATA_PATH, MIVIAAudioEvents
 from utils.cache_utils import create_config_str
+from data_module import ForeshoreDataModule
 
-class RaresoundsDataModule(pl.LightningDataModule):
+class RaresoundsDataModule(ForeshoreDataModule):
     """Load and preprocess the ``MIVIAAudioEvents``. Create data loaders for
     train/val/test, and applying optional transforms to the data.
 
@@ -57,65 +54,25 @@ class RaresoundsDataModule(pl.LightningDataModule):
         direct_cached_data: Optional[str] = None,
         
     ) -> None:
-        super().__init__()
-        self.batch_size_train = batch_size_train
-        self.batch_size_val = batch_size_val
-        self.batch_size_test = batch_size_test
-        self.params_dataset = params_dataset
-        self.num_workers = num_workers
-        self.prefetch_factor = prefetch_factor
-        self.cache_dataset = cache_dataset
-        self.reset_cache = reset_cache
-        self.cache_path = (
-            os.path.dirname(DATA_PATH) if cache_path is None else cache_path
-        )
-        self.batch_class_distribution = np.array(batch_class_distribution)
-        self.direct_cached_data = direct_cached_data
+        super().__init__(batch_size_train=batch_size_train,
+                         batch_size_val=batch_size_val,
+                         batch_size_test=batch_size_test,
+                         batch_class_distribution=batch_class_distribution,
+                         params_dataset=params_dataset,
+                         num_workers=num_workers,
+                         prefetch_factor=prefetch_factor,
+                         cache_dataset=cache_dataset,
+                         reset_cache=reset_cache,
+                         transform=transform,
+                         target_transform=target_transform,
+                         auto_balance_train_set=auto_balance_train_set,
+                         auto_balance_val_set=auto_balance_val_set,
+                         auto_balance_test_set=auto_balance_test_set,
+                         direct_cached_data=direct_cached_data)
+        
+        self.cache_path = (os.path.dirname(DATA_PATH) if cache_path is None else cache_path)
 
-        # - Transform
-        transform = [] if transform is None else [*transform]
-        target_transform = [] if target_transform is None else [*target_transform]
-
-        logging.info(
-            "Transforms applied:"
-            + f"\nTransform\n\t{transform}"
-            + f"\nTarget Transform\n\t{target_transform}"
-        )
-
-        self.transform = Compose(transform)
-        self.target_transform = Compose(target_transform)
-
-        # - Class balancing :  Weighted Random Sampler
-        self.auto_balance_train_set = auto_balance_train_set
-        self.auto_balance_val_set = auto_balance_val_set
-        self.auto_balance_test_set = auto_balance_test_set
-
-        logging.info(
-            "Automatic Class Balancing via Weighted Random Sampler applied:"
-            + f"\nTrain set\t{auto_balance_train_set}"
-            + f"\nVal set\t{auto_balance_val_set}"
-            + f"\nTest set\t{auto_balance_test_set}"
-        )
-
-
-    def setup(self, stage: Optional[str] = None) -> None:
-        """Called at the beginning of fit (train + validate), validate, test, or predict. Lightning
-        uses it.
-
-        Args:
-            stage (Optional[str], optional): either ``'fit'``, ``'validate'``, ``'test'``, or ``'predict'``. Defaults to None
-        """
-        self.train_data, self.train_sample_weights = self.__get_dataset(
-            "train", self.auto_balance_train_set
-        )
-        self.val_data, self.val_sample_weights = self.__get_dataset(
-            "val", self.auto_balance_val_set
-        )
-        self.test_data, self.test_sample_weights = self.__get_dataset(
-            "test", self.auto_balance_test_set
-        )
-
-    def __get_dataset(
+    def _get_dataset(
         self, partition: str, auto_balance: bool
     ) -> Tuple[Union[MIVIAAudioEvents, DiskCachedDataset], Optional[np.ndarray]]:
         """Prepare the dataset and make it ready for caching.
@@ -162,94 +119,4 @@ class RaresoundsDataModule(pl.LightningDataModule):
                 reset_cache=self.reset_cache,
             )
         return dataset, sample_weights
-
-    def __create_sample_weights(
-        self, dataset: MIVIAAudioEvents, partition: str
-    ) -> np.ndarray:
-        """Process the dataset and obtain the sample weights.
-
-        Args:
-            dataset (MIVIAAudioEvents): Target dataset
-            partition (str): one of ["train", "val", "test"]
-
-        Returns:
-            np.ndarray: Sample weights for `WeightedRandomSampler`
-        """
-        sound_labels = np.array(dataset.labels)
-        unique_sound_labels, num_samples_sound = np.unique(sound_labels, return_counts=True)
-
-        # Set probabilities of the samples (do not need to add up to 1.0)
-        sample_weights_sound = np.zeros_like(sound_labels, dtype=float)
-        batch_call_probability = np.zeros_like(sound_labels, dtype=float)
-        for label in unique_sound_labels:
-            sample_weights_sound[sound_labels == label] = 1.0 / num_samples_sound[label]
-
-            label_location = np.where(label == self.batch_class_distribution[:,0])[0][0]
-            batch_call_probability[sound_labels == label] = self.batch_class_distribution[label_location,1]
-
-        sample_weights = batch_call_probability * sample_weights_sound
-
-        return sample_weights
-
-    def __get_cache_dir(self, partition: str) -> str:
-        """Create a cache directory.
-
-        Args:
-            partition (str): subfolder name for a partition.
-
-        Returns:
-            str: a cache directory like ``'/home/ugurcan/Documents/Baby-crying-dataset/cache/865fa4eea41e53c9c9a22a8b9b74c49c/train'``
-        """
-        __dir = self.cache_path
-        cache_dir = os.path.join(__dir, "cache", self.cache_id, partition)
-        if not os.path.exists(cache_dir):
-            os.makedirs(cache_dir)
-        return cache_dir
-
-    def __get_dataloader(
-        self,
-        dataset: Union[MIVIAAudioEvents, DiskCachedDataset],
-        sample_weights: Optional[np.ndarray],
-        shuffle: bool,
-        batch_size
-    ) -> DataLoader:
-        """Construct a dataloader with an optional ``WeightedRandomSampler``
-
-        Args:
-            dataset (Union[MIVIAAudioEvents, DiskCachedDataset]): the source dataset
-            sample_weights (Optional[np.ndarray]): ``WeightedRandomSampler`` weights
-            shuffle (bool): shuffle the sample order or not
-
-        Returns:
-            DataLoader: the dataloader for the partition "train", "val" or "test"
-        """
-        if sample_weights is not None:
-            sampler = WeightedRandomSampler(sample_weights, num_samples=len(dataset))
-            shuffle = False
-        else:
-            sampler = None
-
-        return DataLoader(
-            dataset=dataset,
-            num_workers=self.num_workers,
-            batch_size=batch_size,
-            prefetch_factor=self.prefetch_factor,
-            shuffle=shuffle,
-            sampler=sampler,
-        )
-
-    def train_dataloader(self) -> DataLoader:
-        return self.__get_dataloader(
-            self.train_data, self.train_sample_weights, shuffle=True, batch_size = self.batch_size_train
-        )
-
-    def val_dataloader(self) -> DataLoader:
-        return self.__get_dataloader(
-            self.val_data, self.val_sample_weights, shuffle=False, batch_size=self.batch_size_val
-        )
-
-    def test_dataloader(self) -> DataLoader:
-        return self.__get_dataloader(
-            self.test_data, self.test_sample_weights, shuffle=False, batch_size=self.batch_size_test
-        )
 
