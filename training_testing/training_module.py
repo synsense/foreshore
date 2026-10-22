@@ -7,6 +7,10 @@ from pytorch_lightning import LightningModule
 from torchmetrics import Accuracy, Metric, MetricCollection
 from typing import Callable, Dict, Optional, List, Tuple, Union
 
+import sys
+path = '/home/karlaburelo/Repositories/training_pipelines/rockpool_training_pipeline/training_testing'
+sys.path.append(path)
+
 from loss import BaseLoss
 from metrics.non_scalar_metrics import BaseNonScalarMetric
 

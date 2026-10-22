@@ -38,9 +38,13 @@ from pytorch_lightning.cli import (
     LightningModule,
 )
 
+from pathlib import Path
+repo_path = str(Path(__file__).parent.parent.parent)
+sys.path.append(str(repo_path))
+
 os.environ["MLFLOW_ALLOW_FILE_STORE"] = "true"
 from data_module_rare_sound import RaresoundsDataModule
-from training_module import ThresholdSweep
+from training_testing.training_module import ThresholdSweep
 
 CONFIG_NAME = os.path.join("config", "train_rare_sound.yaml")
 

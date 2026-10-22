@@ -5,11 +5,11 @@ from pathlib import Path
 from tonic import DiskCachedDataset
 from typing import Callable, Iterable, Optional, Tuple, Union
 
-repo_path = str(Path(__file__).parent.parent)
+repo_path = str(Path(__file__).parent.parent.parent)
 sys.path.append(repo_path)
 from mivia_audio_events.dataset import DATA_PATH, MIVIAAudioEvents
 from utils.cache_utils import create_config_str
-from data_module import ForeshoreDataModule
+from training_testing.data_module import ForeshoreDataModule
 
 class RaresoundsDataModule(ForeshoreDataModule):
     """Load and preprocess the ``MIVIAAudioEvents``. Create data loaders for
