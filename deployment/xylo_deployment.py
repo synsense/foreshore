@@ -17,7 +17,7 @@ class XyloExperimentXyloSim(XyloExperiment):
     XyloExperimentXyloSim sets and runs a XyloExperiment using XyloSim from rockpool/devices/xylo.syns65302
 
     """
-    def __init__(self, test_type,device_type, model_path,checkpoint_name, partition='val', output_mode="Spike",thrs=None, ):
+    def __init__(self, device_type, model_path,checkpoint_name, partition='val', output_mode="Spike",thrs=None, ):
         """
         Instantiates XyloExperimentXyloSim and the parent class
 
@@ -29,6 +29,7 @@ class XyloExperimentXyloSim(XyloExperiment):
             output_mode (str, optional): mode in which the Xylo object will be set to ("Spike" or "Vmem"). Default "Spike".
             thrs (list, optional): List of thresholds to set for each of the output neurons in the model. Default None.
         """
+        test_type = 'xyloSim'
         super().__init__(test_type, device_type, model_path, checkpoint_name,partition,output_mode,thrs)
         # Set operation mode to Accelerated time for XyloA3
         self.set_operation_mode()
@@ -72,7 +73,7 @@ class XyloExperimentXyloSim(XyloExperiment):
         self.Xmod = XyloSim.from_config(config=self.xylo_conf, dt=self.model_dt,output_mode=self.output_mode)
         self.generate_save_name()
 
-    def load_input_data(self,input_path=None):
+    def load_input_data(self,data_module_cls,input_path=None):
         """
         Loads the data from the default input path.
         By default, we provide the trained model together with the input data for XyloSim.
@@ -100,7 +101,8 @@ class XyloExperimentXyloSim(XyloExperiment):
                 f"Generating {self.partition} data from data.txt..."
                 prepare_evaluation_data(txt_file=data_txt_file, 
                                         partition=self.partition, 
-                                        model_path=self.model_path)
+                                        model_path=self.model_path,
+                                        data_module_cls=data_module_cls)
 
                 data = np.load(input_filename, allow_pickle=True).item()
             else:
@@ -148,7 +150,7 @@ class XyloExperimentXyloSamna(XyloExperiment):
     XyloExperimentXyloSamna sets and runs a XyloExperiment using XyloSamna from rockpool/devices/xylo.syns65302
     Note: This experiment requires a XyloAudio3 connected to your machine.
     """
-    def __init__(self, test_type, device_type, model_path,checkpoint_name,partition='val',output_mode="Spike",thrs=None):
+    def __init__(self, device_type, model_path,checkpoint_name,partition='val',output_mode="Spike",thrs=None):
         """
         Instantiates XyloExperimentXyloSamna and the parent class
 
@@ -161,6 +163,7 @@ class XyloExperimentXyloSamna(XyloExperiment):
             thrs (list, optional): List of thresholds to set for each of the output neurons in the model. Default None.
 
         """
+        test_type = 'xyloSamna'
         super().__init__(test_type, device_type, model_path, checkpoint_name,partition,output_mode,thrs)
         # Set operation mode to Accelerated time
         self.set_operation_mode()
@@ -283,7 +286,7 @@ class XyloExperimentXyloMonitor(XyloExperiment):
     Note: This experiment requires a XyloA2 or XyloA3 connected to your machine. Additionally, to properly run the test,
     the user should place a good-quality-audio speaker next to the Xylo board with a distance of 15-30cm.
     """
-    def __init__(self, test_type, device_type, model_path,checkpoint_name,partition='val',output_mode="Spike",thrs=None,main_clk_rate=50.0):
+    def __init__(self, device_type, model_path,checkpoint_name,partition='val',output_mode="Spike",thrs=None,main_clk_rate=50.0):
         """
         Instantiates XyloExperimentXyloMonitor and the parent class
 
@@ -297,6 +300,7 @@ class XyloExperimentXyloMonitor(XyloExperiment):
             main_clk_rate (float): clock rate to run xylo board. Deafault 50.0 MHz
 
         """
+        test_type = 'xyloHdk'
         super().__init__(test_type, device_type, model_path, checkpoint_name,partition,output_mode,thrs)
         self.main_clk_rate=main_clk_rate
         # Set operation mode to Real time

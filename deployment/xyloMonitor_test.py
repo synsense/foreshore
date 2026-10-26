@@ -9,7 +9,6 @@ import matplotlib.pyplot as plt
 # ------------------------------------------- TEST PARAMS ------------------------------------------- #
 # Select which device are you using for delpoyment, XyloA2 or XyloA3
 device_type='XyloA3'
-test_type = 'xyloHdk'
 record_power = False
 divisive_norm = True
 output_mode = "Vmem"
@@ -24,8 +23,7 @@ model_path = os.path.join(repo_path,"experiments/trained_checkpoints/.../")
 trained_model = "checkpoints/your_trained_checkpoint.pt"
 partition = "val"
 # -------------------------------------------- RUN TEST --------------------------------------------- #
-xylo_experiment = XyloExperimentXyloMonitor(test_type=test_type,
-                                            device_type=device_type,
+xylo_experiment = XyloExperimentXyloMonitor(device_type=device_type,
                                             model_path=model_path,
                                             checkpoint_name=trained_model,
                                             partition=partition,
