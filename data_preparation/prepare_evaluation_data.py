@@ -4,11 +4,12 @@ import yaml
 import json
 import numpy as np
 from pathlib import Path
-repo_path = str(Path(__file__).parent.parent)
-sys.path.append(str(repo_path))
-from training_testing.data_module import YourDataModule as DataModule
+from typing import Protocol
 
-def prepare_evaluation_data(txt_file,partition,model_path):
+class DataModuleProtocol(Protocol):
+    def setup(self) -> None: ...
+
+def prepare_evaluation_data(txt_file,partition,model_path,data_module_cls):
     """
     During training we save the cache data path for the AFESim data for each partition.
     If a direct cache path was given to the data module, only direct_cached_data will be stored on the file.
@@ -22,6 +23,7 @@ def prepare_evaluation_data(txt_file,partition,model_path):
         txt_file (str): Path to the text file that was saved during training. This text file includes the paths for AFEsim data and original audio paths
         partition(str): Indicates the partition data to be used to evaluate the model. Options are: 'train', 'val', or 'test'
         model_path (str): Path to the trained model specifications and checkpoints
+        data_module_cls
     """
     config_file=os.path.join(model_path, "config.yaml")
     data_path=os.path.join(model_path, "data/")
@@ -42,7 +44,7 @@ def prepare_evaluation_data(txt_file,partition,model_path):
     params_dataset = config["data"]["params_dataset"]
 
     # Set the data module
-    dl = DataModule(
+    dl = data_module_cls(
         batch_size_train = 100, batch_size_val = 10000, batch_size_test = 10000,
         params_dataset = params_dataset,
         cache_dataset=True, 
