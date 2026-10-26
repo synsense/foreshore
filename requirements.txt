@@ -4,3 +4,4 @@ tonic>=1.7.0
 jsonargparse>=4.52.0
 bitstruct>=8.23.0
 mlflow>=3.17.1
+simpleaudio>=1.0.4
