@@ -229,7 +229,7 @@ class XyloExperiment:
         Set up Xylo object in childs class
         """
 
-    def calculate_confusion_matrix(self,extra_num_classes,thr_out):
+    def calculate_confusion_matrix(self,thr_out):
         """
         Calculates True Positives (TP), True Negatives (TN), False Positives (FP), and False Negatives (FN).
         For the rare-sound detection application, we add 2 classes that do not exist on the labels. 
@@ -239,7 +239,6 @@ class XyloExperiment:
         Refer to each of the functions used here in order to understand how these calcualtions are done.
 
         Args:
-            extra_num_classes (int): Number of extra classes added to the predictions
             thr_out (list): List of thresholds for each of the output neurons in the model.
                             These thresholds will only be used if the experiment was run in "Vmem" mode
                             The output vmem of each output neuron will be thresholded using these values.
@@ -249,7 +248,7 @@ class XyloExperiment:
         """
 
         num_real_classes = 4#np.unique(self.labels).size
-        num_classes_metrics = num_real_classes + extra_num_classes
+        num_classes_metrics = num_real_classes + self.extra_num_classes
 
         if self.output_mode == "Vmem":
             # Load the thresholds to be used for Vmem
@@ -290,25 +289,26 @@ class XyloExperiment:
         detailed_confmat = multiclass_confmat.compute()
         self.detailed_confmat = detailed_confmat.numpy()
 
-        TP = TP[:-extra_num_classes]
-        TN = TN[:-extra_num_classes]
-        FP = FP[:-extra_num_classes]
-        FN = FN[:-extra_num_classes]
+        TP = TP[:-self.extra_num_classes]
+        TN = TN[:-self.extra_num_classes]
+        FP = FP[:-self.extra_num_classes]
+        FN = FN[:-self.extra_num_classes]
 
         return TP, TN, FP, FN
     
-    def calculate_metrics(self, extra_num_classes=0, thr_out=None):
+    def calculate_metrics(self, thr_out=None):
         """
         Sets the dictionary containig the calculated metrics of the experiemnt
 
         Args:
-            extra_num_classes (int): Number of extra classes added to the predictions
             thr_out (list): List of thresholds for each of the output neurons in the model.
                             These thresholds will only be used if the experiment was run in "Vmem" mode
                             The output vmem of each output neuron will be thresholded using these values.
                             Defaults to None.
         """
-        TP, TN, FP, FN = self.calculate_confusion_matrix(extra_num_classes=extra_num_classes, thr_out=thr_out)
+        # Number of extra classes added to the predictions
+        self.extra_num_classes=2
+        TP, TN, FP, FN = self.calculate_confusion_matrix(thr_out=thr_out)
         self.metric_dictionary = {}
         self.metric_dictionary['Accuracy'] = (TP + TN)/(TP+TN+FP+FN)
         self.metric_dictionary['MissRate'] = np.divide(FN,(TP+FN))
@@ -329,7 +329,7 @@ class XyloExperiment:
         
         return save_fig_path
 
-    def plot_metric_results(self,class_names, extra_class_names, save_fig=False):
+    def plot_metric_results(self,class_names, save_fig=False):
         """
         Generates a figure with the results of the experiment.
         The figure consist of:
@@ -345,6 +345,7 @@ class XyloExperiment:
         Returns:
             figure: the results figure
         """
+        extra_class_names = ['no spikes','multiple outputs']
         figure_size = (12,4)
         # Colors
         colors = ['#ffc34d', '#ff6666', '#00bfff', '#8080ff']
