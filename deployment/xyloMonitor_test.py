@@ -42,7 +42,7 @@ xylo_experiment.run(record_power=record_power, verbose=True)
 class_names = ['classA', 'classB', 'classC', 'classD']
 extra_class_names = ['no spikes','multiple outputs']
 xylo_experiment.load_results()
-xylo_experiment.calculate_metrics(extra_num_classes=2, thr_out=new_thrs)
+xylo_experiment.calculate_metrics(thr_out=new_thrs)
 figure = xylo_experiment.plot_metric_results(class_names=class_names, 
                                              extra_class_names=extra_class_names, 
                                              save_fig=True)

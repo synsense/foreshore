@@ -5,7 +5,6 @@ repo_path = str(Path(__file__).parent.parent)
 sys.path.append(repo_path)
 from xylo_deployment import XyloExperimentXyloSim
 import matplotlib.pyplot as plt
-from docs.tutorial_rare_sound.data_module_rare_sound import RaresoundsDataModule
 # ------------------------------------------- TEST PARAMS ------------------------------------------- #
 # Select which device are you using for delpoyment, XyloA2 or XyloA3
 device_type='XyloA3'
@@ -30,12 +29,12 @@ xylo_experiment = XyloExperimentXyloSim(device_type=device_type,
                                         checkpoint_name=trained_model,
                                         output_mode=output_mode,
                                         thrs = None)
-xylo_experiment.load_input_data(data_module_cls=RaresoundsDataModule)
+xylo_experiment.load_input_data()
 xylo_experiment.run(record_states=record_states,record_power=record_power)
 xylo_experiment.load_results()
 
 # ----------------------------------------ANALYSIS AND PLOTS ---------------------------------------- #
-xylo_experiment.calculate_metrics(extra_num_classes=2, thr_out=new_thrs)
+xylo_experiment.calculate_metrics(thr_out=new_thrs)
 class_names = ['classA', 'classB', 'classC', 'classD']
 extra_class_names = ['no spikes','multiple outputs']
 figure = xylo_experiment.plot_metric_results(class_names=class_names, 
