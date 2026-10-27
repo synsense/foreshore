@@ -1,10 +1,10 @@
 import os
 import sys
-import json
 import time
 import samna
 import numpy as np
 from pathlib import Path
+import pytorch_lightning as pl
 repo_path = str(Path(__file__).parent.parent)
 sys.path.append(str(repo_path))
 from utils.xylohdk_utils import find_xylo
@@ -73,7 +73,7 @@ class XyloExperimentXyloSim(XyloExperiment):
         self.Xmod = XyloSim.from_config(config=self.xylo_conf, dt=self.model_dt,output_mode=self.output_mode)
         self.generate_save_name()
 
-    def load_input_data(self,data_module_cls,input_path=None):
+    def load_input_data(self,data_module_cls=None,input_path=None):
         """
         Loads the data from the default input path.
         By default, we provide the trained model together with the input data for XyloSim.
@@ -99,6 +99,10 @@ class XyloExperimentXyloSim(XyloExperiment):
             elif os.path.exists(data_txt_file):
                 f"The input data for {self.partition} has not been generated\n" +\
                 f"Generating {self.partition} data from data.txt..."
+                if data_module_cls is None:
+                    raise ValueError("`data_module_cls` is required when evaluation input data must be generated.")
+                if not isinstance(data_module_cls, type) or not issubclass(data_module_cls, pl.LightningDataModule):
+                    raise TypeError("`data_module_cls` must be a `pytorch_lightning.LightningDataModule` subclass.")
                 prepare_evaluation_data(txt_file=data_txt_file, 
                                         partition=self.partition, 
                                         model_path=self.model_path,
