@@ -63,7 +63,13 @@ class XyloExperiment:
         # We use the same folder name as the checkpoint to identify the results of this test
         unique_folder_name = self.model_path.split('/')[-2]
         # Save result paths
-        results_save_path = repo_path
+        if 'experiments' in self.model_path.split('/'):
+            # If the user followed the same structure for saving the model checkpoint, the path will have an 
+            # 'experiments' folder, then we can ensure the results are in the correct place. Otherwise by default 
+            # XyloExperiment will save the results on the library's 'experiments' folder
+            results_save_path = self.model_path.split('experiments')[0]
+        else:
+            results_save_path = repo_path
         folder_names = ["experiments/","validated_results/",f"{self.test_type}",unique_folder_name]
         for folder in folder_names:
             results_save_path = os.path.join(results_save_path,folder)
