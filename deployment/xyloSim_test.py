@@ -20,8 +20,8 @@ output_mode = "Vmem"
 new_thrs = [...,...,...,...] 
 
 # ------------------------------------------- MODEL PATHS ------------------------------------------- #
-model_path = os.path.join(repo_path,"experiments/trained_checkpoints/.../")
-trained_model = "checkpoints/your_trained_checkpoint.pt"
+model_path = os.path.join(repo_path,"docs/tutorial_rare_sound/experiments/trained_checkpoints/ba641d5f5e714a08b4b801d4b1fa919f/")
+trained_model = "checkpoints/th=0.70.pt"
 
 # -------------------------------------------- RUN TEST --------------------------------------------- #
 xylo_experiment = XyloExperimentXyloSim(device_type=device_type,
@@ -36,9 +36,7 @@ xylo_experiment.load_results()
 # ----------------------------------------ANALYSIS AND PLOTS ---------------------------------------- #
 xylo_experiment.calculate_metrics(thr_out=new_thrs)
 class_names = ['classA', 'classB', 'classC', 'classD']
-extra_class_names = ['no spikes','multiple outputs']
-figure = xylo_experiment.plot_metric_results(class_names=class_names, 
-                                             extra_class_names=extra_class_names, 
+figure = xylo_experiment.plot_metric_results(class_names=class_names,
                                              save_fig=True)
 
 plt.show()

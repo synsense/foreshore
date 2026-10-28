@@ -34,9 +34,7 @@ xylo_experiment.load_results()
 # ----------------------------------------ANALYSIS AND PLOTS ---------------------------------------- #
 xylo_experiment.calculate_metrics(thr_out=new_thrs)
 class_names = ['classA', 'classB', 'classC', 'classD']
-extra_class_names = ['no spikes','multiple outputs']
-figure = xylo_experiment.plot_metric_results(class_names=class_names, 
-                                             extra_class_names=extra_class_names, 
+figure = xylo_experiment.plot_metric_results(class_names=class_names,
                                              save_fig=True)
 
 plt.show()
