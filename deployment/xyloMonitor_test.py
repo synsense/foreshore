@@ -16,11 +16,11 @@ output_mode = "Vmem"
 # If None, the experiemnt will use the default quantized threhsolds
 # Set new_thrs only when you know why the thrs need to be modified, for example by running the vmem_analysis_xyloMonitor.ipyb
 # or to explore possible changes on the original thrs
-new_thrs = [...,...,...,...] 
+new_thrs = [359,150,300,650] 
 
 # ------------------------------------------- MODEL PATHS ------------------------------------------- #
-model_path = os.path.join(repo_path,"experiments/trained_checkpoints/.../")
-trained_model = "checkpoints/your_trained_checkpoint.pt"
+model_path = os.path.join(repo_path,"docs/tutorial_rare_sound/experiments/trained_checkpoints/ba641d5f5e714a08b4b801d4b1fa919f/")
+trained_model = "checkpoints/th=0.70.pt"
 partition = "val"
 # -------------------------------------------- RUN TEST --------------------------------------------- #
 xylo_experiment = XyloExperimentXyloMonitor(device_type=device_type,
@@ -28,7 +28,7 @@ xylo_experiment = XyloExperimentXyloMonitor(device_type=device_type,
                                             checkpoint_name=trained_model,
                                             partition=partition,
                                             output_mode=output_mode,
-                                            thrs = new_thrs)
+                                            thrs = None)
 
 # xylo_experiment.load_input_data(input_path=path_test_audios)
 xylo_experiment.load_input_data()
@@ -36,14 +36,14 @@ xylo_experiment.load_input_data()
 # If using XyloA2, the configuration will last a bit longer, since we need to force a pause of 40 seconds.
 # During this time, xylo board is capturing backgorund noise.
 xylo_experiment.set_up(divisive_norm=divisive_norm)
-xylo_experiment.run(record_power=record_power, verbose=True)
+# xylo_experiment.run(record_power=record_power, verbose=True)
 
 # ------------------------------------------ TEST ANALYSIS ------------------------------------------- #
-class_names = ['classA', 'classB', 'classC', 'classD']
+class_names = ['glass_break', 'gun_shot', 'scream', 'background']
 xylo_experiment.load_results()
 xylo_experiment.calculate_metrics(thr_out=new_thrs)
 figure = xylo_experiment.plot_metric_results(class_names=class_names,
-                                             save_fig=True)
+                                             save_fig=False)
 
 plt.show()
 print(xylo_experiment.predictions)
