@@ -327,7 +327,7 @@ class AFE_chirp_experiment():
             axs[2].plot(ch_sum_afe_samna[::-1],ytick_labels, label = "AFESamna", color = fig_colors[1])
 
         axs[2].legend(frameon=True, facecolor = "white",framealpha=1)
-        axs[2].set_title("Power comparison", fontsize = fig_label_size)
+        axs[2].set_title(" Channel activity comparison", fontsize = fig_label_size)
         axs[2].set_xlabel("Spike sum", fontsize = fig_label_size)
         axs[2].spines[['right', 'top']].set_visible(False)
         axs[2].set_yticks(range(16))
