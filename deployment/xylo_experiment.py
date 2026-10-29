@@ -92,8 +92,10 @@ class XyloExperiment:
             the xylo experiment. Defaults to False.
         """
         # Load experiment results
-        self.results = np.load(os.path.join(f"{self.results_save_path}", f"{self.results_name_file}.npy"), allow_pickle=True).item()
-
+        try:
+            self.results = np.load(os.path.join(f"{self.results_save_path}", f"{self.results_name_file}.npy"), allow_pickle=True).item()
+        except:
+            self.results = np.load(os.path.join(f"{self.results_save_path}", f"{self.results_name_file}.npy"), allow_pickle=True)
         # Load recording dictionary if saved
         if load_states:
             try:
