@@ -391,8 +391,8 @@ class XyloExperimentXyloMonitor(XyloExperiment):
                 'test': list of dictionaries with testing partition data}
         Each item inside the list of dictionaries has the following information:
         {'path': path to the wav file
-        'label': label of the current wav file 
-        'label_idx': label number assign to this sound}
+        'label_text': label of the current wav file 
+        'label': label number assign to this sound}
 
         Args:
             input_path (str, optional): specific path to a config.json file created by the user. Defaults to None.
@@ -406,7 +406,7 @@ class XyloExperimentXyloMonitor(XyloExperiment):
         self.labels = []
         self.input_data=input_path
         for i, data in enumerate(self.input_data):
-            num_label = data['label_idx']
+            num_label = data['label']
             self.labels.append(num_label)
 
         self.labels = np.asarray(self.labels).astype(int)
@@ -427,8 +427,8 @@ class XyloExperimentXyloMonitor(XyloExperiment):
             self.results['vmem_activity'] = []
         for i, data in enumerate(self.input_data):
             test_file = data['path']
-            sound_label = data['label']
-            num_label = data['label_idx']
+            sound_label = data['label_text']
+            num_label = data['label']
 
             duration, wave_obj = get_wave_object(test_file)
             N = int((duration)/self.model_dt)
