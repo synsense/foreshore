@@ -60,10 +60,10 @@ class PredictOnlyActive(Predict):
         spike_sum[spike_sum > 1] = 1
         spike_sum_all_neurons = torch.sum(spike_sum, dim=1)
         pred = spike_sum.argmax(1)
-        # if no neurons spikes predicted class n_classes+1
-        pred[spike_sum_all_neurons == 0] = signal.size()[-1] + 1
-        # if more than one neurons spikes predicted class n_classes+2
-        pred[spike_sum_all_neurons > 1] = signal.size()[-1] + 2
+        # if no neurons spikes predicted class n_classes
+        pred[spike_sum_all_neurons == 0] = signal.size()[-1]
+        # if more than one neurons spikes predicted class n_classes+1
+        pred[spike_sum_all_neurons > 1] = signal.size()[-1] + 1
         return pred
 
 
