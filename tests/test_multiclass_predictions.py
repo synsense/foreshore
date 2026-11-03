@@ -1,9 +1,6 @@
 import pytest
 import torch
-
-# Adjust this import if these classes are in a different module.
 from training_testing.predictions import PredictOnlyActive, PredictMostActive
-
 
 @pytest.fixture
 def activity():
