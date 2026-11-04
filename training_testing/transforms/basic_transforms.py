@@ -6,8 +6,8 @@ __all__ = [
     "AmplitudeScale",
     "SwapAxes",
     "LabelMapping",
-    "LabelExtension",
 ]
+
 @dataclass
 class RobustAmplitudeScale:
     """ 
@@ -31,10 +31,10 @@ class RobustAmplitudeScale:
 
         sorted_amplitudes = np.sort(np.abs(data.ravel()))
 
-        robsut_amplitude_index = int(
+        robust_amplitude_index = int(
             len(sorted_amplitudes) * (1 - self.outlier_percent)
         )
-        robust_amplitude = sorted_amplitudes[robsut_amplitude_index]
+        robust_amplitude = sorted_amplitudes[robust_amplitude_index]
 
         if robust_amplitude == 0:
             # input signal consists of just outlier section
@@ -93,16 +93,31 @@ class LabelMapping:
         new_label (int): new labels return by the dataloader
     """
 
-    mapping:list
+    mapping: list
+
+    def __post_init__(self):
+        mapping = np.asarray(self.mapping)
+
+        if mapping.ndim != 2 or mapping.shape[1] != 2:
+            raise ValueError(
+                "mapping must contain rows of [original_label, new_label]."
+            )
+
+        original_labels = mapping[:, 0]
+
+        if np.unique(original_labels).size != original_labels.size:
+            raise ValueError(
+                "Original labels in the first column must be unique."
+            )
+
+        self.mapping = mapping
 
     def __call__(self, label: int) -> int:
+        matches = np.flatnonzero(self.mapping[:, 0] == label)
 
-        try:
-            mapping = np.array(self.mapping)
-            label_location = np.where(label == mapping[:,0])[0][0]
-            new_label = mapping[label_location,1]
-        except:
-            raise ValueError(f"A mapping for the current label {label} is not specified")
-        
-        return new_label
+        if matches.size == 0:
+            raise ValueError(
+                f"A mapping for the current label {label} is not specified."
+            )
 
+        return self.mapping[matches[0], 1]
