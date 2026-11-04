@@ -1,9 +1,31 @@
-from typing import List
-
 import torch
 from torch import nn
+from typing import List
+from numbers import Integral
 from abc import ABC, abstractmethod
 
+def _validate_reaction_window(reaction_window, n_time_steps):
+    if (
+        not isinstance(reaction_window, (list, tuple))
+        or len(reaction_window) != 2
+    ):
+        raise ValueError("reaction_window must contain [start, end].")
+
+    start, end = reaction_window
+
+    if any(
+        isinstance(value, bool) or not isinstance(value, Integral)
+        for value in (start, end)
+    ):
+        raise ValueError("Reaction window boundaries must be integers.")
+
+    if not 0 <= start < end <= n_time_steps:
+        raise ValueError(
+            "reaction_window must satisfy "
+            f"0 <= start < end <= {n_time_steps}; "
+            f"received {reaction_window}."
+        )
+    
 class BaseLoss(nn.Module, ABC):
     """
     Abstract base class for custom loss functions in neural network training.
@@ -61,6 +83,10 @@ class BinaryPeakLoss(BaseLoss):
     """
     def __init__(self, max_interval: int, weight_nontarget: float):
         super().__init__()
+        if (isinstance(max_interval, bool)
+            or not isinstance(max_interval, Integral)
+            or max_interval <= 0 ):
+            raise ValueError("max_interval must be a positive integer.")
         self.max_interval = max_interval
         self.weight_nontarget = weight_nontarget
         self.crit = nn.MSELoss()
@@ -134,6 +160,10 @@ class PeakLoss(BaseLoss):
     """
     def __init__(self,max_interval: int, weight_nontarget: float, n_classes: int, one_hot: bool=False):
         super().__init__()
+        if (isinstance(max_interval, bool)
+            or not isinstance(max_interval, Integral)
+            or max_interval <= 0):
+            raise ValueError("max_interval must be a positive integer.")
         self.max_interval = max_interval
         self.weight_nontarget = weight_nontarget
         self.n_classes = n_classes
@@ -181,19 +211,7 @@ class PeakLoss(BaseLoss):
         # other readout neuron should be silent
         for i in range(1, n_classes):
             vmem_nontarget = vmem[batch_indices, :, (target + i) % n_classes]
-            max_indices = torch.clone(max_indices_start)
-            vmem_max_nontarget = (
-                vmem_nontarget[batch_indices, max_indices] / max_interval
-            )
-            for i in range(1, max_interval):
-                max_indices = torch.clip(max_indices + 1, max=nr_time_steps)
-                # when we reach the end of the array we jump back to the first max_index
-                max_indices[max_indices == nr_time_steps] = max_indices_start[
-                    max_indices == nr_time_steps
-                ]
-                vmem_max_nontarget += (
-                    vmem_nontarget[batch_indices, max_indices] / max_interval
-                )
+
             loss_nontarget += self.crit(
                 vmem_nontarget, torch.zeros_like(vmem_nontarget)
             )
@@ -253,6 +271,7 @@ class VmemLoss(BaseLoss):
             - Total loss = loss_reaction_window + weight_target_post_reaction * loss_post_reaction
                 + weight_nontarget * loss_nontarget
         """
+        _validate_reaction_window(self.reaction_window, output.size(1))
         vmem = output
 
         nr_time_steps = vmem.size()[1]
@@ -361,6 +380,7 @@ class SpikeLoss(BaseLoss):
             - Total loss = loss_reaction_window + weight_target_post_reaction * loss_post_reaction
                 + weight_nontarget * loss_nontarget
         """
+        _validate_reaction_window(self.reaction_window, output.size(1))
         spikes = output
 
         nr_time_steps = spikes.size()[1]
@@ -460,6 +480,10 @@ class MultilabelBinaryPeakLoss(BaseLoss):
                  audio_length: int, noise_length: int, two_sided: bool):
 
         super().__init__()
+        if (isinstance(max_interval, bool)
+            or not isinstance(max_interval, Integral)
+            or max_interval <= 0):
+            raise ValueError("max_interval must be a positive integer.")
         self.max_interval = max_interval
         self.weight_nontarget = weight_nontarget
         self.weight_nontarget_noise = weight_nontarget_noise
@@ -499,20 +523,18 @@ class MultilabelBinaryPeakLoss(BaseLoss):
         nr_steps_audio = [nr_steps_noise_lead[1], nr_steps_noise_lead[1] + int(self.audio_length/self.dt)]
         if self.two_sided: 
             nr_steps_noise_trail = [nr_steps_audio[1], nr_steps_audio[1] + int(self.noise_length/self.dt)]
-        else:
-            nr_steps_noise_trail[nr_steps_audio[1], nr_steps_audio[1]]
 
         #audio_target_location = torch.tensor([1,2,3])
 
-        # Get the indices where the audio is the class we want to identify, i.e cry samples
+        # Get the indices where the audio is the class we want to identify
         class_audio = (torch.sum(target[:,audio_target_location], axis =1) > 0).cpu()
         class_audio = torch.where(class_audio == True)[0]
         class_no_audio = (torch.sum(target[:,audio_target_location], axis =1) == 0).cpu()
         class_no_audio = torch.where(class_no_audio == True)[0]
 
         nr_time_steps_reaction_window = nr_steps_audio[1] - nr_steps_audio[0]
-        # Calculate the loss of the vmem during the audio period, when the audio was a cry
-        if class_audio.any(): # We check if any of the samples in the batch has label 1 in the audio period
+        # Calculate the loss of the vmem during the audio period
+        if class_audio.numel() > 0: # We check if any of the samples in the batch has label 1 in the audio period
             vmem_on = vmem[class_audio, nr_steps_audio[0]:nr_steps_audio[1], 0]
             max_indices_start = vmem_on.max(1)[1]
             max_indices = torch.clone(max_indices_start)
@@ -531,19 +553,18 @@ class MultilabelBinaryPeakLoss(BaseLoss):
             # readout neuron should be active
             loss_target = self.crit(vmem_on_max, torch.ones_like(vmem_on_max) * 1.5)
 
-        # Calculate the loss of the vmem during the audio period, when the audio was a not cry
-        if (class_no_audio).any(): # We check if any of the samples in the batch has label 0 in the audio period
+        # Calculate the loss of the vmem during the audio period
+        if class_no_audio.numel() > 0: # We check if any of the samples in the batch has label 0 in the audio period
             # readout neuron should be silent
             vmem_off = vmem[class_no_audio, nr_steps_audio[0]:nr_steps_audio[1], 0]
             loss_nontarget = self.crit(vmem_off, torch.zeros_like(vmem_off))
 
         # Calculate the loss of the vmem during the noise period before and after the audio period
         vmem_noise_lead = vmem[:, nr_steps_noise_lead[0]:nr_steps_noise_lead[1], 0]
-        loss_nontarget_noise_lead = self.crit(vmem_noise_lead, torch.zeros_like(vmem_noise_lead))
-        vmem_noise_trail = vmem[:, nr_steps_noise_trail[0]:nr_steps_noise_trail[1], 0]
-        loss_nontarget_noise_trail = self.crit(vmem_noise_trail, torch.zeros_like(vmem_noise_trail))
-
-        loss_nontarget_noise = loss_nontarget_noise_lead + loss_nontarget_noise_trail
+        loss_nontarget_noise = self.crit(vmem_noise_lead,torch.zeros_like(vmem_noise_lead))
+        if self.two_sided:
+            vmem_noise_trail = vmem[:, nr_steps_noise_trail[0]:nr_steps_noise_trail[1], 0]
+            loss_nontarget_noise = loss_nontarget_noise + self.crit(vmem_noise_trail,torch.zeros_like(vmem_noise_trail))
 
         # add losses
         loss = loss_target
@@ -566,41 +587,41 @@ class BinaryLatencyControlPeakLoss(BaseLoss):
         max_interval (int): Number of consecutive time steps to average around the
             peak within the reaction window.
         weight_nontarget (float): Weighting factor for the non-target loss component.
-        weight_pre_reaction_window (float): Weighting factor for suppressing activity
-            in the pre-reaction window (before reaction_window[0]).
         reaction_window (List[int]): Two-element list [start, end] specifying the
             time window where target neurons should exhibit peak activity.
 
     Attributes:
         max_interval (int): Averaging window size around peak within reaction window.
         weight_nontarget (float): Weight for non-target loss.
-        weight_pre_reaction_window (float): Weight for pre-reaction suppression.
         reaction_window (List[int]): Time window for target activation.
         crit (nn.MSELoss): Mean squared error criterion.
     """
 
-    def __init__(self, max_interval: int, weight_nontarget: float, weight_pre_reaction_window: float, reaction_window: list):
+    def __init__(self, max_interval: int, weight_nontarget: float, reaction_window: list):
         super().__init__()
+        if (isinstance(max_interval, bool)
+            or not isinstance(max_interval, Integral)
+            or max_interval <= 0):
+            raise ValueError("max_interval must be a positive integer.")
         self.max_interval = max_interval
         self.weight_nontarget = weight_nontarget
         self.crit = nn.MSELoss()
         self.reaction_window = reaction_window #The range where we want to force the neuron to spike
-        self.weight_pre_reaction_window = weight_pre_reaction_window
 
     # @staticmethod
     def calculate_loss(self, data, output, preds, target, model, **kwargs):
         """
         Loss computation:
-            - Pre-reaction window (target samples): MSE between vmem and 0, weighted
+            - Pre-reaction window (target samples): MSE between vmem and 0
             - Reaction window (target samples): MSE between averaged peak vmem and 1.5
             - Post-reaction window (target samples, if present): MSE between vmem and 0.5
             - Non-target samples: MSE between vmem and 0 across all time steps
             - Total loss = loss_target + loss_out_reaction_window + weight_nontarget * loss_nontarget
         """
+        _validate_reaction_window(self.reaction_window, output.size(1))
         vmem = output
         max_interval = self.max_interval
         weight_nontarget = self.weight_nontarget
-        weight_pre_reaction_window = self.weight_pre_reaction_window
         
 
         loss_target = 0
@@ -632,7 +653,10 @@ class BinaryLatencyControlPeakLoss(BaseLoss):
 
             # readout neuron should be active in reaction window
             loss_target = self.crit(vmem_on_max, torch.ones_like(vmem_on_max) * 1.5)
-            loss_out_reaction_window = self.crit(vmem_pre_reaction_window, torch.zeros_like(vmem_pre_reaction_window) * weight_pre_reaction_window)
+            loss_out_reaction_window = vmem.new_zeros(())
+            if self.reaction_window[0] > 0:
+                loss_out_reaction_window = self.crit(vmem_pre_reaction_window, torch.zeros_like(vmem_pre_reaction_window))
+                
             if nr_time_steps > self.reaction_window[1]: 
                 loss_out_reaction_window += self.crit(vmem_post_reaction_window, torch.ones_like(vmem_post_reaction_window) * 0.5)
 
