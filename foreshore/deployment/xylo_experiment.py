@@ -18,8 +18,8 @@ class XyloExperiment:
     XyloSamna: runs the SNN core live in a XyloA2 or XyloA3 board and receives a 16xtimesteps input
     XyloMonitor: runs a complete audio experiments on the board, getting input from the microphone and running the SNN on the XyloA2 or XyloA3 board
 
-    Note that XyloExperiment can not be used by itself. The user should instead instantiate XyloExperimentXyloSim, XyloExperimentXyloSamna,
-    or XyloExperimentXyloMonitor (See deployment/xylo_deployment.py for extended information about each of these classes)
+    Note that XyloExperiment can not be used by itself. The user should instead instantiate XyloSimExperiment, XyloSamnaExperiment,
+    or XyloMonitorExperiment (See deployment/xylo_deployment.py for extended information about each of these classes)
 
     """
 
@@ -98,7 +98,7 @@ class XyloExperiment:
 
     def load_results(self, load_states=False):
         """
-        Loads results from an experiment ran with XyloExperimentXyloSim, XyloExperimentXyloSamna, or XyloExperimentXyloMonitor
+        Loads results from an experiment ran with XyloSimExperiment, XyloSamnaExperiment, or XyloMonitorExperiment
 
         Args:
             load_states (bool, optional): Loads the recording dictionary if the user set the record_states to True, when running

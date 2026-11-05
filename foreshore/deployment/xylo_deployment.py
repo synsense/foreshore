@@ -12,9 +12,9 @@ from data_preparation.prepare_evaluation_data import (
 )
 
 
-class XyloExperimentXyloSim(XyloExperiment):
+class XyloSimExperiment(XyloExperiment):
     """
-    XyloExperimentXyloSim sets and runs a XyloExperiment using XyloSim from rockpool/devices/xylo.syns65302
+    XyloSimExperiment sets and runs a XyloExperiment using XyloSim from rockpool/devices/xylo.syns65302
 
     """
 
@@ -28,7 +28,7 @@ class XyloExperimentXyloSim(XyloExperiment):
         thrs=None,
     ):
         """
-        Instantiates XyloExperimentXyloSim and the parent class
+        Instantiates XyloSimExperiment and the parent class
 
         Args:
             test_type (str): indicates which object from Xylo will be used for the experiemnt (xyloSim, xyloSamna, or xyloMonitor)
@@ -188,9 +188,9 @@ class XyloExperimentXyloSim(XyloExperiment):
             self.save_results(i_sample=i, record_dict=record_states, rec=rec)
 
 
-class XyloExperimentXyloSamna(XyloExperiment):
+class XyloSamnaExperiment(XyloExperiment):
     """
-    XyloExperimentXyloSamna sets and runs a XyloExperiment using XyloSamna from rockpool/devices/xylo.syns65302
+    XyloSamnaExperiment sets and runs a XyloExperiment using XyloSamna from rockpool/devices/xylo.syns65302
     Note: This experiment requires a XyloAudio3 connected to your machine.
     """
 
@@ -204,7 +204,7 @@ class XyloExperimentXyloSamna(XyloExperiment):
         thrs=None,
     ):
         """
-        Instantiates XyloExperimentXyloSamna and the parent class
+        Instantiates XyloSamnaExperiment and the parent class
 
         Args:
             test_type (str): indicates which object from Xylo will be used for the experiemnt (xyloSim, xyloSamna, or xyloMonitor)
@@ -361,9 +361,9 @@ class XyloExperimentXyloSamna(XyloExperiment):
             self.save_results(i_sample=i, record_dict=record_dict, rec=rec)
 
 
-class XyloExperimentXyloMonitor(XyloExperiment):
+class XyloMonitorExperiment(XyloExperiment):
     """
-    XyloExperimentXyloMonitor sets and runs a XyloExperiment using XyloMonitor from rockpool
+    XyloMonitorExperiment sets and runs a XyloExperiment using XyloMonitor from rockpool
     Note: This experiment requires a XyloA2 or XyloA3 connected to your machine. Additionally, to properly run the test,
     the user should place a good-quality-audio speaker next to the Xylo board with a distance of 15-30cm.
     """
@@ -379,7 +379,7 @@ class XyloExperimentXyloMonitor(XyloExperiment):
         main_clk_rate=50.0,
     ):
         """
-        Instantiates XyloExperimentXyloMonitor and the parent class
+        Instantiates XyloMonitorExperiment and the parent class
 
         Args:
             test_type (str): indicates which object from Xylo will be used for the experiemnt (xyloSim, xyloSamna, or xyloMonitor)
