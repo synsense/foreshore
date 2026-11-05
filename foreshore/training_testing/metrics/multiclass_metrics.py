@@ -2,6 +2,7 @@ import torch
 from torch import Tensor
 from typing import Optional
 from torch import FloatTensor
+
 # from predictions import Predict
 from torchmetrics.utilities.compute import _safe_divide
 from stat_scores import __torch2ts_scalar
@@ -13,9 +14,10 @@ from torchmetrics.functional.classification.stat_scores import (
     _multiclass_stat_scores_update,
 )
 
-#---------------------------------------------------------------#
+
+# ---------------------------------------------------------------#
 # Create or modify confussion matrix
-#---------------------------------------------------------------#
+# ---------------------------------------------------------------#
 def multiclassConfusionMatrix(pred, target):
 
     tp_classA = torch.sum((pred == 0) & (target == 0))
@@ -36,11 +38,23 @@ def multiclassConfusionMatrix(pred, target):
     none_active = torch.sum(pred == 3)
     many_active_neurons = torch.sum(pred == 4)
 
+    return [
+        tp_classA,
+        fp_classA,
+        tn_classA,
+        fn_classA,
+        tp_classB,
+        fp_classB,
+        tn_classB,
+        fn_classB,
+        tp_classC,
+        fp_classC,
+        tn_classC,
+        fn_classC,
+        none_active,
+        many_active_neurons,
+    ]
 
-    return [tp_classA,fp_classA,tn_classA,fn_classA,
-            tp_classB,fp_classB,tn_classB,fn_classB,
-            tp_classC,fp_classC,tn_classC,fn_classC,
-            none_active,many_active_neurons]
 
 class ConfusionMatrixElements(BinaryStatScores):
 
@@ -48,12 +62,12 @@ class ConfusionMatrixElements(BinaryStatScores):
     higher_is_better: Optional[bool] = True
     full_state_update: bool = False
 
-    def update(self, preds: Tensor, target: Tensor) -> None:  
+    def update(self, preds: Tensor, target: Tensor) -> None:
         detailed_confmat_values = multiclassConfusionMatrix(preds, target)
 
-        tp_classA,fp_classA,tn_classA,fn_classA = detailed_confmat_values[:4]
-        tp_classB,fp_classB,tn_classB,fn_classB = detailed_confmat_values[4:8]
-        tp_classC,fp_classC,tn_classC,fn_classC = detailed_confmat_values[8:12]
+        tp_classA, fp_classA, tn_classA, fn_classA = detailed_confmat_values[:4]
+        tp_classB, fp_classB, tn_classB, fn_classB = detailed_confmat_values[4:8]
+        tp_classC, fp_classC, tn_classC, fn_classC = detailed_confmat_values[8:12]
 
         tp = tp_classA + tp_classB + tp_classC
         tn = tn_classA + tn_classB + tn_classC
@@ -62,9 +76,11 @@ class ConfusionMatrixElements(BinaryStatScores):
 
         self._update_state(tp, fp, tn, fn)
 
-#---------------------------------------------------------------#
+
+# ---------------------------------------------------------------#
 # Metrics for multiclass accuracy
-#---------------------------------------------------------------#
+# ---------------------------------------------------------------#
+
 
 class NewMulticlassStatScore(MulticlassStatScores):
 
@@ -78,28 +94,43 @@ class NewMulticlassStatScore(MulticlassStatScores):
 
         if self.validate_args:
             _multiclass_stat_scores_tensor_validation(
-                preds, target, self.num_classes, self.multidim_average, self.ignore_index
+                preds,
+                target,
+                self.num_classes,
+                self.multidim_average,
+                self.ignore_index,
             )
         preds, target = _multiclass_stat_scores_format(preds, target, self.top_k)
         tp, fp, tn, fn = _multiclass_stat_scores_update(
-            preds, target, self.num_classes, self.top_k, self.average, self.multidim_average, self.ignore_index
+            preds,
+            target,
+            self.num_classes,
+            self.top_k,
+            self.average,
+            self.multidim_average,
+            self.ignore_index,
         )
         self._update_state(tp, fp, tn, fn)
 
-#---------------------------------------------------------------#
+
+# ---------------------------------------------------------------#
 # Rate metrics
-#---------------------------------------------------------------#
+# ---------------------------------------------------------------#
 class TPR(__torch2ts_scalar(ConfusionMatrixElements)):
-    """ True positive rate: TP / (TP + FN)"""
+    """True positive rate: TP / (TP + FN)"""
+
     def compute(self) -> torch.Tensor:
         TPR = _safe_divide(self.tp, self.tp + self.fn)
         return TPR.float()
 
+
 class FPR(__torch2ts_scalar(ConfusionMatrixElements)):
-    """ False positive rate: FP / (TN + FP)"""
+    """False positive rate: FP / (TN + FP)"""
+
     def compute(self) -> torch.Tensor:
         FPR = _safe_divide(self.fp, self.tn + self.fp)
         return FPR.float()
+
 
 class BinaryMultiThresholdMultilabelPrediction(Predict):
     """Computes the binary classification decision of the network over the entire sample. I.e. the
@@ -132,7 +163,8 @@ class BinaryMultiThresholdMultilabelPrediction(Predict):
         self.steps_per_sec = torch.tensor(1 / self.dt)
         sig_length = int(_safe_divide(self.n_time_steps, self.steps_per_sec))
         multithreshold_prediction = torch.zeros(
-            (sig_length, batch_size, len(self.monitored_thresholds)))
+            (sig_length, batch_size, len(self.monitored_thresholds))
+        )
 
         for th, threshold in enumerate(self.monitored_thresholds):
             spikes = (signal >= threshold) * 1.0
@@ -141,7 +173,9 @@ class BinaryMultiThresholdMultilabelPrediction(Predict):
                 end = start + self.steps_per_sec.type(torch.int).item()
                 current_spikes = spikes[:, start:end, :]
                 spike_sum = torch.sum(current_spikes, dim=1)  # batch_size x n_classe
-                
-                multithreshold_prediction[sec,:,th] = torch.clamp(spike_sum, 0, 1).squeeze()
+
+                multithreshold_prediction[sec, :, th] = torch.clamp(
+                    spike_sum, 0, 1
+                ).squeeze()
 
         return multithreshold_prediction  # batch_size x monitored_threhsolds

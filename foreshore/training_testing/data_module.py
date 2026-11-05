@@ -14,6 +14,7 @@ sys.path.append(repo_path)
 # from your_dataset_repo.dataset import DATA_PATH, YourDataSet
 from utils.cache_utils import create_config_str
 
+
 class ForeshoreDataModule(pl.LightningDataModule):
     """
     Load and preprocess the data for a given dataset `DataSet`.
@@ -23,7 +24,7 @@ class ForeshoreDataModule(pl.LightningDataModule):
         batch_size_train (int): The number of data samples bundled up in one mini batch from the training partition.
         batch_size_val (int): The number of data samples bundled up in one mini batch from the validation partition.
         batch_size_test (int): The number of data samples bundled up in one mini batch from the testing partition.
-        batch_class_distribution (list): percentages indicating the probability of each dataset class appearing in the batch 
+        batch_class_distribution (list): percentages indicating the probability of each dataset class appearing in the batch
         params_dataset (int, optional): dataset parameters
         num_workers (int, optional): The number of threads for the dataloader. Defaults to 4.
         prefetch_factor (int, optional): The number of batches to preload.
@@ -44,7 +45,7 @@ class ForeshoreDataModule(pl.LightningDataModule):
         batch_size_train: int,
         batch_size_val: int,
         batch_size_test: int,
-        batch_class_distribution: list=[],
+        batch_class_distribution: list = [],
         params_dataset: dict = {},
         num_workers: int = 1,
         prefetch_factor: int = 2,
@@ -57,7 +58,6 @@ class ForeshoreDataModule(pl.LightningDataModule):
         auto_balance_val_set: bool = False,
         auto_balance_test_set: bool = False,
         direct_cached_data: Optional[str] = None,
-        
     ) -> None:
         super().__init__()
         self.batch_size_train = batch_size_train
@@ -81,7 +81,7 @@ class ForeshoreDataModule(pl.LightningDataModule):
                 length: 48000
                 axis: 1
         Lightning will make sure to get the transform from here and apply them to our data
-        """ 
+        """
 
         transform = [] if transform is None else [*transform]
         target_transform = [] if target_transform is None else [*target_transform]
@@ -136,7 +136,7 @@ class ForeshoreDataModule(pl.LightningDataModule):
 
         Returns:
             Tuple[Union[DataSet, DiskCachedDataset], Optional[np.ndarray]]:
-                dataset: a wrappper around `DataSet`  itself. 
+                dataset: a wrappper around `DataSet`  itself.
                 Save the processed samples to hard-drive for the sake of re-usability.
                 sample_weights: sample weights for `WeightedRandomSampler`
         """
@@ -158,15 +158,15 @@ class ForeshoreDataModule(pl.LightningDataModule):
         self.config_data = dataset.config_file
         if self.direct_cached_data:
             """
-            If the user gives a direct path where to find the cache data, the dataset will be called with 
-            DiskCachedDataset. Observe that the cache_dir is built with the direct_cached_data and the 
+            If the user gives a direct path where to find the cache data, the dataset will be called with
+            DiskCachedDataset. Observe that the cache_dir is built with the direct_cached_data and the
             current partition. Therefore, the direct cache path should look like:
             ├── 8745483948984y4
             │   ├── train
             │   │   ├── 0_0.hdf5
             │   │   ├── 1_0.hdf5
             │   │   ├── ...
-            │   │   ├── ...            
+            │   │   ├── ...
             │   ├── val
             │   │   ├── 0_0.hdf5
             │   │   ├── 1_0.hdf5
@@ -178,15 +178,15 @@ class ForeshoreDataModule(pl.LightningDataModule):
             │   │   ├── ...
             │   │   ├── ...
 
-            Where the name of the folder "865fa4eea41e53c9c9a22a8b9b74c49c" comes from a hash generated based on the parameters used 
+            Where the name of the folder "865fa4eea41e53c9c9a22a8b9b74c49c" comes from a hash generated based on the parameters used
             to call the dataset. More details about this on the section below.
             """
             cache_dir = os.path.join(self.direct_cached_data, partition)
             dataset = DiskCachedDataset(
-                                        dataset=dataset,
-                                        cache_path=cache_dir,
-                                        reset_cache=self.reset_cache,
-                                    )
+                dataset=dataset,
+                cache_path=cache_dir,
+                reset_cache=self.reset_cache,
+            )
         elif self.cache_dataset:
             """
             CACHEING
@@ -218,32 +218,32 @@ class ForeshoreDataModule(pl.LightningDataModule):
             init_args:
                 length: 48000
                 axis: 1
-                
+
             - class_path: transforms.to_spike_transform.AFESim3
             init_args:
                 fs: 16000
                 dt: *dt
-            
+
             - class_path:transforms.basic_transforms.SwapAxes
             ...
             ...
             ...
-            The first time the user runs their training loop, the datamodule will apply these transforms and cache the data (while cache_dataset = True). 
-            The first training loop with this data will take time, due to AFESim. 
+            The first time the user runs their training loop, the datamodule will apply these transforms and cache the data (while cache_dataset = True).
+            The first training loop with this data will take time, due to AFESim.
             However, imagine the case where the user wants to train their model again but this time changing number of epoch, learning rate. Or they want to monitor
-            more metrics. As long as they do not change the dataset parameters, the datamodule will continue finding the cache data, 
+            more metrics. As long as they do not change the dataset parameters, the datamodule will continue finding the cache data,
             reducing significanlty the running time of the following training loops.
 
             How exaclty do we make sure to identify if the data has been cached or not:
             The function "create_config_str" will return a unique string (bunch of numbers and letters) according to the received parameters.
-            Observe that "create_config_str" has access to all of the dataset parameters when we pass dataset.__dict__. 
+            Observe that "create_config_str" has access to all of the dataset parameters when we pass dataset.__dict__.
             "create_config_str" will internally create a very long stirng first, something like:
 
-            "sample_duration_10_sampling_freq_16000_moreparams_more_params" 
-            
+            "sample_duration_10_sampling_freq_16000_moreparams_more_params"
+
             Then, it will transform the string into a hex string. For example: "sample_duration_10_sampling_freq_16000_moreparams_more_params" will be --> 865fa4eea41e53c9c9a22a8b9b74c49c
             "87263hberjhrw8748b34" is the name we will use for the folder that contains the "sample_duration_10_sampling_freq_16000_moreparams_more_params" dataset.
-            If the user then changes the duration of the samples to 5 seconds, the string will be "sample_duration_5_sampling_freq_16000_moreparams_more_params" and 
+            If the user then changes the duration of the samples to 5 seconds, the string will be "sample_duration_5_sampling_freq_16000_moreparams_more_params" and
             as a consequence the hex string will also change.
 
             However, there might be dataset parameters that can change without changing the data itslef. How do we deal with those parameters?
@@ -256,8 +256,12 @@ class ForeshoreDataModule(pl.LightningDataModule):
 
             """
             # - Cache ID: create cache id based on the parameters used in the dataset
-            not_cacheing_params = ['partition',...,...,...,...]
-            self.cache_id = create_config_str(params_dict = dataset.__dict__, not_cacheing_params = not_cacheing_params,cache_path = self.cache_path)
+            not_cacheing_params = ["partition", ..., ..., ..., ...]
+            self.cache_id = create_config_str(
+                params_dict=dataset.__dict__,
+                not_cacheing_params=not_cacheing_params,
+                cache_path=self.cache_path,
+            )
 
             dataset = DiskCachedDataset(
                 dataset=dataset,
@@ -279,7 +283,9 @@ class ForeshoreDataModule(pl.LightningDataModule):
             np.ndarray: Sample weights for `WeightedRandomSampler`
         """
         sound_labels = np.array(dataset.labels)
-        unique_sound_labels, num_samples_sound = np.unique(sound_labels, return_counts=True)
+        unique_sound_labels, num_samples_sound = np.unique(
+            sound_labels, return_counts=True
+        )
 
         # Set probabilities of the samples (do not need to add up to 1.0)
         sample_weights_sound = np.zeros_like(sound_labels, dtype=float)
@@ -287,8 +293,12 @@ class ForeshoreDataModule(pl.LightningDataModule):
         for label in unique_sound_labels:
             sample_weights_sound[sound_labels == label] = 1.0 / num_samples_sound[label]
 
-            label_location = np.where(label == self.batch_class_distribution[:,0])[0][0]
-            batch_call_probability[sound_labels == label] = self.batch_class_distribution[label_location,1]
+            label_location = np.where(label == self.batch_class_distribution[:, 0])[0][
+                0
+            ]
+            batch_call_probability[sound_labels == label] = (
+                self.batch_class_distribution[label_location, 1]
+            )
 
         sample_weights = batch_call_probability * sample_weights_sound
 
@@ -312,10 +322,10 @@ class ForeshoreDataModule(pl.LightningDataModule):
 
     def __get_dataloader(
         self,
-        dataset,#: Union[YourDataSet, DiskCachedDataset],
+        dataset,  #: Union[YourDataSet, DiskCachedDataset],
         sample_weights: Optional[np.ndarray],
         shuffle: bool,
-        batch_size
+        batch_size,
     ) -> DataLoader:
         """
         Construct a dataloader with an optional `WeightedRandomSampler`
@@ -345,16 +355,24 @@ class ForeshoreDataModule(pl.LightningDataModule):
 
     def train_dataloader(self) -> DataLoader:
         return self.__get_dataloader(
-            self.train_data, self.train_sample_weights, shuffle=True, batch_size = self.batch_size_train
+            self.train_data,
+            self.train_sample_weights,
+            shuffle=True,
+            batch_size=self.batch_size_train,
         )
 
     def val_dataloader(self) -> DataLoader:
         return self.__get_dataloader(
-            self.val_data, self.val_sample_weights, shuffle=False, batch_size=self.batch_size_val
+            self.val_data,
+            self.val_sample_weights,
+            shuffle=False,
+            batch_size=self.batch_size_val,
         )
 
     def test_dataloader(self) -> DataLoader:
         return self.__get_dataloader(
-            self.test_data, self.test_sample_weights, shuffle=False, batch_size=self.batch_size_test
+            self.test_data,
+            self.test_sample_weights,
+            shuffle=False,
+            batch_size=self.batch_size_test,
         )
-

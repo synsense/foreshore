@@ -2,42 +2,39 @@ import pytest
 import torch
 from training_testing.predictions import PredictOnlyActive, PredictMostActive
 
+
 @pytest.fixture
 def activity():
     # Four timesteps, three neurons per sample.
-    return torch.tensor([
-        # No activity -> silence.
-        [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]],
-
-        # Only neuron 0 is active.
-        [[1, 0, 0], [1, 0, 0], [0, 0, 0], [0, 0, 0]],
-
-        # Only neuron 1 is active.
-        [[0, 0, 0], [0, 1, 0], [0, 0, 0], [0, 0, 0]],
-
-        # Only neuron 2 is active.
-        [[0, 0, 1], [0, 0, 1], [0, 0, 1], [0, 0, 0]],
-
-        # Multiple active neurons; neuron 0 has a unique maximum.
-        [[1, 1, 0], [1, 0, 0], [1, 0, 0], [0, 0, 0]],
-
-        # Neurons 0 and 1 tie for maximum activity.
-        [[1, 1, 0], [1, 1, 0], [0, 0, 1], [0, 0, 0]],
-
-        # All three neurons tie.
-        [[1, 1, 1], [0, 0, 0], [0, 0, 0], [0, 0, 0]],
-
-        # Neuron 2 wins; neurons 0 and 1 tie below the maximum.
-        [[1, 1, 1], [0, 0, 1], [0, 0, 1], [0, 0, 0]],
-    ], dtype=torch.float32)
+    return torch.tensor(
+        [
+            # No activity -> silence.
+            [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]],
+            # Only neuron 0 is active.
+            [[1, 0, 0], [1, 0, 0], [0, 0, 0], [0, 0, 0]],
+            # Only neuron 1 is active.
+            [[0, 0, 0], [0, 1, 0], [0, 0, 0], [0, 0, 0]],
+            # Only neuron 2 is active.
+            [[0, 0, 1], [0, 0, 1], [0, 0, 1], [0, 0, 0]],
+            # Multiple active neurons; neuron 0 has a unique maximum.
+            [[1, 1, 0], [1, 0, 0], [1, 0, 0], [0, 0, 0]],
+            # Neurons 0 and 1 tie for maximum activity.
+            [[1, 1, 0], [1, 1, 0], [0, 0, 1], [0, 0, 0]],
+            # All three neurons tie.
+            [[1, 1, 1], [0, 0, 0], [0, 0, 0], [0, 0, 0]],
+            # Neuron 2 wins; neurons 0 and 1 tie below the maximum.
+            [[1, 1, 1], [0, 0, 1], [0, 0, 1], [0, 0, 0]],
+        ],
+        dtype=torch.float32,
+    )
 
 
 @pytest.mark.parametrize("signal_type", ["spikes", "vmem"])
 def test_predict_only_active(activity, signal_type):
     """
-    	Returns the active neuron’s index when exactly one fires,
-        3 for silence, and 4 when multiple neurons fire. 
-        Tests both spikes and membrane potentials.
+    Returns the active neuron’s index when exactly one fires,
+    3 for silence, and 4 when multiple neurons fire.
+    Tests both spikes and membrane potentials.
     """
     threshold = 2.0
     signal = activity * threshold if signal_type == "vmem" else activity
@@ -57,8 +54,8 @@ def test_predict_only_active(activity, signal_type):
 @pytest.mark.parametrize("signal_type", ["spikes", "vmem"])
 def test_predict_most_active(activity, signal_type):
     """
-    	Returns the neuron with the highest activity, 3 for silence, and 4 for a tied maximum. 
-        A tie between less active neurons does not prevent a unique winner.
+    Returns the neuron with the highest activity, 3 for silence, and 4 for a tied maximum.
+    A tie between less active neurons does not prevent a unique winner.
     """
     threshold = 2.0
     signal = activity * threshold if signal_type == "vmem" else activity
@@ -93,16 +90,19 @@ def test_predict_most_active_one_hot(activity, signal_type):
     )
 
     prediction = predictor(signal)
-    expected = torch.tensor([
-        [0, 0, 0, 1, 0],  # Silence.
-        [1, 0, 0, 0, 0],  # Neuron 0.
-        [0, 1, 0, 0, 0],  # Neuron 1.
-        [0, 0, 1, 0, 0],  # Neuron 2.
-        [1, 0, 0, 0, 0],  # Unique maximum at neuron 0.
-        [0, 0, 0, 0, 1],  # Two-way tie.
-        [0, 0, 0, 0, 1],  # Three-way tie.
-        [0, 0, 1, 0, 0],  # Unique maximum at neuron 2.
-    ], dtype=torch.float32)
+    expected = torch.tensor(
+        [
+            [0, 0, 0, 1, 0],  # Silence.
+            [1, 0, 0, 0, 0],  # Neuron 0.
+            [0, 1, 0, 0, 0],  # Neuron 1.
+            [0, 0, 1, 0, 0],  # Neuron 2.
+            [1, 0, 0, 0, 0],  # Unique maximum at neuron 0.
+            [0, 0, 0, 0, 1],  # Two-way tie.
+            [0, 0, 0, 0, 1],  # Three-way tie.
+            [0, 0, 1, 0, 0],  # Unique maximum at neuron 2.
+        ],
+        dtype=torch.float32,
+    )
 
     assert prediction.shape == (8, 5)
     assert prediction.dtype == torch.float32
@@ -144,7 +144,7 @@ def test_vmem_threshold_boundary(make_predictor):
 
 def test_vmem_counts_threshold_crossings_not_amplitude():
     """
-    Confirms that the winner depends on how many timesteps 
+    Confirms that the winner depends on how many timesteps
     reach the threshold—not how large the membrane potential becomes.
     """
     signal = torch.zeros(2, 4, 3)

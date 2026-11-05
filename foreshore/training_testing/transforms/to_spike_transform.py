@@ -5,7 +5,8 @@ from rockpool.timeseries import TSContinuous
 from rockpool.devices.xylo.syns65302 import AFESimExternal
 from rockpool.devices.xylo.syns61201.afe_sim_empirical import AFESim
 
-__all__ = ["AfeSim","AFESim3", "AFESimPDM_transform_output"]
+__all__ = ["AfeSim", "AFESim3", "AFESimPDM_transform_output"]
+
 
 @dataclass
 class AFESim3:
@@ -27,10 +28,10 @@ class AFESim3:
         data (np.ndarray): input single- or multi-channel signal.
 
     Returns:
-        np.ndarray: number of spikes per time step for each filterbank in AFE    
+        np.ndarray: number of spikes per time step for each filterbank in AFE
 
     """
-        
+
     fs: float = 16000
     spike_gen_mode: str = None
     fixed_threshold: Union[int, None] = None
@@ -42,20 +43,28 @@ class AFESim3:
     def __post_init__(self) -> None:
         if self.spike_gen_mode == "threshold":
             self.fixed_threshold_vec = [self.fixed_threshold for i in range(16)]
-            self.dn_inits = {'spike_gen_mode':self.spike_gen_mode,'fixed_threshold_vec':self.fixed_threshold}    
-        else:     
+            self.dn_inits = {
+                "spike_gen_mode": self.spike_gen_mode,
+                "fixed_threshold_vec": self.fixed_threshold,
+            }
+        else:
             self.fixed_threshold_vec = None
-            self.dn_inits = {'spike_gen_mode':self.spike_gen_mode,'fixed_threshold_vec':self.fixed_threshold, 'dn_EPS': self.dn_EPS, 'rate_scale_factor': self.rate_scale_factor,
-            'low_pass_averaging_window':self.low_pass_averaging_window}    
+            self.dn_inits = {
+                "spike_gen_mode": self.spike_gen_mode,
+                "fixed_threshold_vec": self.fixed_threshold,
+                "dn_EPS": self.dn_EPS,
+                "rate_scale_factor": self.rate_scale_factor,
+                "low_pass_averaging_window": self.low_pass_averaging_window,
+            }
 
-        self.afesim3 = AFESimExternal.from_specification(**self.dn_inits, dt = self.dt)
+        self.afesim3 = AFESimExternal.from_specification(**self.dn_inits, dt=self.dt)
 
-    def __call__(self,audio: np.ndarray) -> np.ndarray:
+    def __call__(self, audio: np.ndarray) -> np.ndarray:
         if len(audio.shape) != 2 or audio.shape[0] != 1:
             raise ValueError("Audio should be in the form of (1,T)!")
-         
-        out,_,_ = self.afesim3((audio[0], self.fs))
-        
+
+        out, _, _ = self.afesim3((audio[0], self.fs))
+
         return out.T
 
 
@@ -75,19 +84,19 @@ class AfeSim:
         data (np.ndarray): input single- or multi-channel signal.
 
     Returns:
-        np.ndarray: number of spikes per time step for each filterbank in AFE    
+        np.ndarray: number of spikes per time step for each filterbank in AFE
 
     """
+
     fs: float = 16000
     raster_period: float = 0.01
     max_spike_per_period: int = 15
-    f_interp:float = 120_000
+    f_interp: float = 120_000
     sample_length: int = 1
-
 
     def interpolate(self, sig_Ts):
         l = len(sig_Ts.times)
-        times = np.linspace(0, l / self.fs, self.sample_length*int(self.f_interp))
+        times = np.linspace(0, l / self.fs, self.sample_length * int(self.f_interp))
         sig_inter = sig_Ts._interpolate(times)
 
         return sig_inter
@@ -106,14 +115,13 @@ class AfeSim:
 
         # create a afe module
         afe = AFESim(**self.params)
-        ts = np.linspace(0, self.sample_length, int(self.fs)*self.sample_length)
+        ts = np.linspace(0, self.sample_length, int(self.fs) * self.sample_length)
         sig_Ts = TSContinuous(times=ts, samples=sig, periodic=True)
 
         sig_inter = self.interpolate(sig_Ts)
-        afe_input = sig_inter.reshape(1, self.sample_length*int(self.f_interp))[0]
+        afe_input = sig_inter.reshape(1, self.sample_length * int(self.f_interp))[0]
         spks, _, _ = afe(afe_input)
         spks = afe.raster(np.array(spks))
         spks = np.swapaxes(spks, 0, 1)
 
         return spks
-    

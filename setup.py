@@ -17,4 +17,4 @@ setup(
         "bitstruct>=8.23.0",
         "mlflow>=3.17.1",
     ],
-    )
+)

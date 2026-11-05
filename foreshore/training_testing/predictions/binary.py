@@ -10,7 +10,7 @@ __all__ = [
     "Predict",
     "BinarySamplePrediction_PerSecond",
     "BinarySamplePrediction_with_delay",
-    "NonBinarySamplePrediction"
+    "NonBinarySamplePrediction",
 ]
 
 
@@ -228,7 +228,6 @@ class BinarySamplePrediction_with_delay(BinarySamplePrediction):
         return torch.stack((spiked_before, spiked_after), dim=0)  # batch_size
 
 
-
 class NonBinarySamplePrediction(Predict):
     """Computes the binary classification decision of the network over the entire sample. I.e. the
     output is a single decision without time dimension.
@@ -243,7 +242,9 @@ class NonBinarySamplePrediction(Predict):
         0 : if the neuron is silent.
     """
 
-    def __init__(self, signal_type: str, threshold: Optional[float] = None, num_class: int = 4):
+    def __init__(
+        self, signal_type: str, threshold: Optional[float] = None, num_class: int = 4
+    ):
         self.signal_type = signal_type
         self.threshold = threshold
         self.num_classes = num_class
@@ -282,8 +283,9 @@ class NonBinarySamplePrediction(Predict):
             raise ValueError("Signal type  must be either 'vmem' or 'spikes'")
 
         spiked_ = torch.sum(spikes, dim=1)  # batch_size x n_classes
-        pred = torch.argmax(spiked_, axis= 1)
-        pred_one_hot = F.one_hot(torch.tensor(pred), num_classes=self.num_classes).to(torch.float32)
+        pred = torch.argmax(spiked_, axis=1)
+        pred_one_hot = F.one_hot(torch.tensor(pred), num_classes=self.num_classes).to(
+            torch.float32
+        )
 
         return torch.squeeze(pred_one_hot)  # batch_size
-

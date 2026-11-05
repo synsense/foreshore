@@ -39,6 +39,7 @@ from pytorch_lightning.cli import (
 )
 
 from pathlib import Path
+
 repo_path = str(Path(__file__).parent.parent.parent)
 sys.path.append(str(repo_path))
 
@@ -70,7 +71,7 @@ class SaveConfigCallbackMLFlow(SaveConfigCallback):
         )
         shutil.move(config_source, config_destination)
 
-    def on_fit_start(self, trainer:Trainer, pl_module: LightningModule):
+    def on_fit_start(self, trainer: Trainer, pl_module: LightningModule):
         data_module = trainer.datamodule
 
         data_file = os.path.join(
@@ -86,11 +87,12 @@ class SaveConfigCallbackMLFlow(SaveConfigCallback):
             else:
                 f.write(f"cache_path={data_module.cache_path}\n")
                 f.write(f"cache_id={data_module.cache_id}\n")
-                
+
             f.write(f"config_data={data_module.config_data}\n")
 
+
 def cli_main(args: Optional[List[str]] = None):
-    cli =LightningCLI(
+    cli = LightningCLI(
         model_class=ThresholdSweep,
         datamodule_class=RaresoundsDataModule,
         save_config_callback=SaveConfigCallbackMLFlow,
@@ -102,7 +104,7 @@ def is_debugging():
     # 1. Check for older Python versions (< 3.12)
     if sys.gettrace() is not None:
         return True
-    
+
     # 2. Check for modern Python versions (>= 3.12 PEP 669 Monitoring)
     try:
         # VS Code's debugger registers itself under the standard DEBUGGER_ID
@@ -110,8 +112,9 @@ def is_debugging():
             return True
     except AttributeError:
         pass
-        
+
     return False
+
 
 if __name__ == "__main__":
     if is_debugging():

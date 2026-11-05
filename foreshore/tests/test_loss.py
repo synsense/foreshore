@@ -11,6 +11,7 @@ from tratraining_testing.loss import (
     BinaryLatencyControlPeakLoss,
 )
 
+
 def compute_loss(criterion, output, target):
     return criterion(
         data=None,
@@ -29,14 +30,17 @@ def assert_scalar_loss(actual, expected):
 
 # ----------------------------- BinaryPeakLoss ----------------------------- #
 
+
 def test_binary_peak_loss_weighted_components():
     """
     Checks the positive peak-average penalty and weighted negative-sample penalty against a hand-calculated result.
     """
-    output = torch.tensor([
-        [[0.0], [2.0], [1.0], [0.0]],
-        [[1.0], [-1.0], [1.0], [-1.0]],
-    ])
+    output = torch.tensor(
+        [
+            [[0.0], [2.0], [1.0], [0.0]],
+            [[1.0], [-1.0], [1.0], [-1.0]],
+        ]
+    )
     target = torch.tensor([1, 0])
     criterion = BinaryPeakLoss(max_interval=2, weight_nontarget=3.0)
 
@@ -111,6 +115,7 @@ def test_binary_peak_loss_group_means_ignore_group_size():
 
 # -------------------------------- PeakLoss -------------------------------- #
 
+
 def test_peak_loss_sums_all_nontarget_neurons():
     """
     Confirms that penalties from all non-target neurons are summed and weighted.
@@ -156,10 +161,12 @@ def test_peak_loss_one_hot_matches_class_indices():
     """
     Confirms that equivalent one-hot targets and class-index targets produce the same loss.
     """
-    output = torch.tensor([
-        [[2.0, 0.5, 0.0], [1.0, 0.0, 0.5]],
-        [[0.0, 0.5, 2.0], [0.5, 0.0, 1.0]],
-    ])
+    output = torch.tensor(
+        [
+            [[2.0, 0.5, 0.0], [1.0, 0.0, 0.5]],
+            [[0.0, 0.5, 2.0], [0.5, 0.0, 1.0]],
+        ]
+    )
     target = torch.tensor([0, 2])
 
     indexed = PeakLoss(2, 0.5, 3, one_hot=False)
@@ -177,6 +184,7 @@ def test_peak_loss_one_hot_matches_class_indices():
 
 
 # -------------------------------- VmemLoss -------------------------------- #
+
 
 def test_vmem_loss_weighted_components():
     """
@@ -224,6 +232,7 @@ def test_vmem_loss_without_post_reaction_window(start):
 
 
 # -------------------------------- SpikeLoss ------------------------------- #
+
 
 def test_spike_loss_weighted_components():
     """
@@ -274,6 +283,7 @@ def test_spike_loss_matches_average_rate_not_exact_timing():
 
 # ------------------------ MultilabelBinaryPeakLoss ------------------------- #
 
+
 def make_multilabel_loss(two_sided, max_interval=2):
     return MultilabelBinaryPeakLoss(
         dt=0.5,
@@ -293,7 +303,7 @@ def test_multilabel_loss_seconds_labels_and_weighted_segments(
     positive_index,
 ):
     """
-    Checks one-label-per-second targets against finer-resolution outputs, 
+    Checks one-label-per-second targets against finer-resolution outputs,
     weighted audio/noise penalties, both noise layouts, and both sample orders.
     """
     # Output: two timesteps per second.
@@ -364,14 +374,17 @@ def test_multilabel_loss_restarts_at_audio_peak():
 
 # ----------------------- BinaryLatencyControlPeakLoss --------------------- #
 
+
 def test_latency_loss_weighted_components():
     """
     Checks pre-reaction suppression, reaction peak activity, post-reaction activity, and weighted negative-sample suppression.
     """
-    output = torch.tensor([
-        [[1.0], [1.0], [2.0], [1.0], [0.0], [0.0]],
-        [[1.0], [1.0], [1.0], [1.0], [1.0], [1.0]],
-    ])
+    output = torch.tensor(
+        [
+            [[1.0], [1.0], [2.0], [1.0], [0.0], [0.0]],
+            [[1.0], [1.0], [1.0], [1.0], [1.0], [1.0]],
+        ]
+    )
     target = torch.tensor([1, 0])
 
     criterion = BinaryLatencyControlPeakLoss(
@@ -435,6 +448,7 @@ def test_latency_loss_restarts_within_reaction_window():
     )
 
     assert_scalar_loss(compute_loss(criterion, output, target), 0.25)
+
 
 # ------------------------------ Validation ------------------------------- #
 
@@ -514,6 +528,7 @@ def test_window_losses_reject_invalid_reaction_window(factory, window):
 
 # ------------------------------- Gradients ------------------------------- #
 
+
 @pytest.mark.parametrize(
     "criterion, shape, target",
     [
@@ -557,14 +572,18 @@ def test_window_losses_reject_invalid_reaction_window(factory, window):
 )
 def test_losses_support_backward(criterion, shape, target):
     """
-    Checks that every concrete loss supports backpropagation, 
+    Checks that every concrete loss supports backpropagation,
     produces finite nonzero output gradients, and leaves the input output-tensor values unchanged.
     """
-    output = torch.linspace(
-        0.1,
-        0.9,
-        steps=shape[0] * shape[1] * shape[2],
-    ).reshape(shape).requires_grad_()
+    output = (
+        torch.linspace(
+            0.1,
+            0.9,
+            steps=shape[0] * shape[1] * shape[2],
+        )
+        .reshape(shape)
+        .requires_grad_()
+    )
 
     target = torch.tensor(target, dtype=torch.long)
     if not isinstance(criterion, MultilabelBinaryPeakLoss):

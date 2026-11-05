@@ -11,6 +11,7 @@ from mivia_audio_events.dataset import DATA_PATH, MIVIAAudioEvents
 from utils.cache_utils import create_config_str
 from training_testing.data_module import ForeshoreDataModule
 
+
 class RaresoundsDataModule(ForeshoreDataModule):
     """Load and preprocess the ``MIVIAAudioEvents``. Create data loaders for
     train/val/test, and applying optional transforms to the data.
@@ -19,7 +20,7 @@ class RaresoundsDataModule(ForeshoreDataModule):
         batch_size_train (int): The number of data samples bundled up in one mini batch from the train partition.
         batch_size_val (int): The number of data samples bundled up in one mini batch from the val partition.
         batch_size_test (int): The number of data samples bundled up in one mini batch from the test partition.
-        batch_class_distribution (list): percentages indicating the probability of each dataset class appearing in the batch 
+        batch_class_distribution (list): percentages indicating the probability of each dataset class appearing in the batch
         params_dataset (int, optional): dataset parameters
         num_workers (int, optional): The number of threads for the dataloader. Defaults to 4.
         prefetch_factor (int, optional): The number of batches to preload.
@@ -39,7 +40,7 @@ class RaresoundsDataModule(ForeshoreDataModule):
         batch_size_train: int,
         batch_size_val: int,
         batch_size_test: int,
-        batch_class_distribution: list=[],
+        batch_class_distribution: list = [],
         params_dataset: dict = {},
         num_workers: int = 1,
         prefetch_factor: int = 2,
@@ -52,25 +53,28 @@ class RaresoundsDataModule(ForeshoreDataModule):
         auto_balance_val_set: bool = False,
         auto_balance_test_set: bool = False,
         direct_cached_data: Optional[str] = None,
-        
     ) -> None:
-        super().__init__(batch_size_train=batch_size_train,
-                         batch_size_val=batch_size_val,
-                         batch_size_test=batch_size_test,
-                         batch_class_distribution=batch_class_distribution,
-                         params_dataset=params_dataset,
-                         num_workers=num_workers,
-                         prefetch_factor=prefetch_factor,
-                         cache_dataset=cache_dataset,
-                         reset_cache=reset_cache,
-                         transform=transform,
-                         target_transform=target_transform,
-                         auto_balance_train_set=auto_balance_train_set,
-                         auto_balance_val_set=auto_balance_val_set,
-                         auto_balance_test_set=auto_balance_test_set,
-                         direct_cached_data=direct_cached_data)
-        
-        self.cache_path = (os.path.dirname(DATA_PATH) if cache_path is None else cache_path)
+        super().__init__(
+            batch_size_train=batch_size_train,
+            batch_size_val=batch_size_val,
+            batch_size_test=batch_size_test,
+            batch_class_distribution=batch_class_distribution,
+            params_dataset=params_dataset,
+            num_workers=num_workers,
+            prefetch_factor=prefetch_factor,
+            cache_dataset=cache_dataset,
+            reset_cache=reset_cache,
+            transform=transform,
+            target_transform=target_transform,
+            auto_balance_train_set=auto_balance_train_set,
+            auto_balance_val_set=auto_balance_val_set,
+            auto_balance_test_set=auto_balance_test_set,
+            direct_cached_data=direct_cached_data,
+        )
+
+        self.cache_path = (
+            os.path.dirname(DATA_PATH) if cache_path is None else cache_path
+        )
 
     def _get_dataset(
         self, partition: str, auto_balance: bool
@@ -104,14 +108,28 @@ class RaresoundsDataModule(ForeshoreDataModule):
         if self.direct_cached_data:
             cache_dir = os.path.join(self.direct_cached_data, partition)
             dataset = DiskCachedDataset(
-                                        dataset=dataset,
-                                        cache_path=cache_dir,
-                                        reset_cache=self.reset_cache,
-                                    )
+                dataset=dataset,
+                cache_path=cache_dir,
+                reset_cache=self.reset_cache,
+            )
         elif self.cache_dataset:
             # - Cache ID: create cache id based on the parameters used in the dataset
-            not_cacheing_params = ['partition','config_str','config_file','filenames','labels','snr_per_sample','nr_files','noise_map','label_map']
-            self.cache_id = create_config_str(params_dict = dataset.__dict__, not_cacheing_params = not_cacheing_params,cache_path = self.cache_path)
+            not_cacheing_params = [
+                "partition",
+                "config_str",
+                "config_file",
+                "filenames",
+                "labels",
+                "snr_per_sample",
+                "nr_files",
+                "noise_map",
+                "label_map",
+            ]
+            self.cache_id = create_config_str(
+                params_dict=dataset.__dict__,
+                not_cacheing_params=not_cacheing_params,
+                cache_path=self.cache_path,
+            )
 
             dataset = DiskCachedDataset(
                 dataset=dataset,
@@ -119,4 +137,3 @@ class RaresoundsDataModule(ForeshoreDataModule):
                 reset_cache=self.reset_cache,
             )
         return dataset, sample_weights
-

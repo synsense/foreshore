@@ -1,6 +1,7 @@
 import numpy as np
 import pytest
 
+
 def test_afesim_transform():
     """
     with a synthetic data tests afesim output shape and max_spike_per raster_period
@@ -28,7 +29,10 @@ def test_afesim_transform():
         assert spikes.max() <= max_spike
         assert spikes.sum() > 0
     except ModuleNotFoundError:
-        (" AFESim emeperical is not included in the latest release of Rockpool, this test needs to be run with the latest develop version ")    
+        (
+            " AFESim emeperical is not included in the latest release of Rockpool, this test needs to be run with the latest develop version "
+        )
+
 
 def test_afesim3_transform():
     """
@@ -62,4 +66,6 @@ def test_afesim3_transform():
         assert spikes.max() <= max_spike
         assert spikes.sum() > 0
     except ModuleNotFoundError:
-        (" AFESimExternal is not included in the latest release of Rockpool, this test needs to be run with the latest develop version ")    
+        (
+            " AFESimExternal is not included in the latest release of Rockpool, this test needs to be run with the latest develop version "
+        )

@@ -8,9 +8,10 @@ __all__ = [
     "LabelMapping",
 ]
 
+
 @dataclass
 class RobustAmplitudeScale:
-    """ 
+    """
     Normalizes the maximum amplitude of the input signal while eliminating
     the outliers, to make that some very large outlier samples do not attenuate the majority
     of the samples.
@@ -22,8 +23,9 @@ class RobustAmplitudeScale:
         data (np.ndarray): input single- or multi-channel signal.
 
     Returns:
-        np.ndarray: scaled version of the signal.    
+        np.ndarray: scaled version of the signal.
     """
+
     max_robust_amplitude: float = 158e-3
     outlier_percent: float = 0.01
 
@@ -46,7 +48,7 @@ class RobustAmplitudeScale:
 
 @dataclass
 class AmplitudeScale:
-    """ 
+    """
     Normalizes the maximum amplitude of the input signal.
 
     Args:
@@ -59,7 +61,6 @@ class AmplitudeScale:
     max_amplitude: float = 158e-3
 
     def __call__(self, data: np.ndarray) -> np.ndarray:
-        
 
         max_data_amplitude = np.max(np.abs(data.ravel()))
 
@@ -68,16 +69,19 @@ class AmplitudeScale:
 
         return data / max_data_amplitude * self.max_amplitude
 
+
 @dataclass
 class SwapAxes:
     """
     Swaps axes on the data
     """
+
     ax1: int = 0
     ax2: int = 1
 
     def __call__(self, data: np.ndarray) -> np.ndarray:
         return np.swapaxes(data, self.ax1, self.ax2)
+
 
 @dataclass
 class LabelMapping:
@@ -106,9 +110,7 @@ class LabelMapping:
         original_labels = mapping[:, 0]
 
         if np.unique(original_labels).size != original_labels.size:
-            raise ValueError(
-                "Original labels in the first column must be unique."
-            )
+            raise ValueError("Original labels in the first column must be unique.")
 
         self.mapping = mapping
 

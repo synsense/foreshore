@@ -7,8 +7,9 @@ from training_testing.predictions import (
     BinarySamplePrediction_with_delay,
 )
 
+
 def test_binary_sample_prediction():
-    
+
     batch = 393
     time = 680
     channel = 1
@@ -16,9 +17,9 @@ def test_binary_sample_prediction():
 
     test_prediction = torch.randint(0, 2, size=(batch,))
     vmem = torch.zeros(batch, time, channel)
-    vmem[test_prediction==1, 6, 0] = th
+    vmem[test_prediction == 1, 6, 0] = th
 
-    pred = BinarySamplePrediction(signal_type = "vmem", threshold=th)
+    pred = BinarySamplePrediction(signal_type="vmem", threshold=th)
     prediction = pred(vmem)
 
     assert torch.allclose(prediction.detach().long(), test_prediction)
@@ -26,23 +27,23 @@ def test_binary_sample_prediction():
 
 def test_binary_multi_threshold_prediction():
     """
-    Applies three thresholds to four samples and checks that each sample activates only the 
+    Applies three thresholds to four samples and checks that each sample activates only the
     thresholds it reaches, including exact equality.
     """
     signal = torch.zeros(4, 10, 1)
     signal[:, 6, 0] = torch.tensor([0.0, 0.25, 0.5, 0.75])
 
-    predictor = BinaryMultiThresholdPrediction(
-        monitored_thresholds=[0.25, 0.5, 0.75]
-    )
+    predictor = BinaryMultiThresholdPrediction(monitored_thresholds=[0.25, 0.5, 0.75])
     prediction = predictor(signal)
 
-    expected = torch.tensor([
-        [0.0, 0.0, 0.0],
-        [1.0, 0.0, 0.0],
-        [1.0, 1.0, 0.0],
-        [1.0, 1.0, 1.0],
-    ])
+    expected = torch.tensor(
+        [
+            [0.0, 0.0, 0.0],
+            [1.0, 0.0, 0.0],
+            [1.0, 1.0, 0.0],
+            [1.0, 1.0, 1.0],
+        ]
+    )
 
     assert prediction.shape == (4, 3)
     assert torch.equal(prediction, expected)
@@ -51,7 +52,7 @@ def test_binary_multi_threshold_prediction():
 @pytest.mark.parametrize("signal_type", ["vmem", "spikes"])
 def test_binary_prediction_per_second(signal_type):
     """
-    Checks that activity is detected separately in each one-second window. 
+    Checks that activity is detected separately in each one-second window.
     Runs for both membrane potentials and spikes, and verifies output shape (seconds, batch).
     """
     threshold = 0.5
@@ -71,11 +72,13 @@ def test_binary_prediction_per_second(signal_type):
     )
     prediction = predictor(signal)
 
-    expected = torch.tensor([
-        [1.0, 0.0, 0.0, 1.0],
-        [0.0, 1.0, 0.0, 1.0],
-        [0.0, 0.0, 1.0, 1.0],
-    ])
+    expected = torch.tensor(
+        [
+            [1.0, 0.0, 0.0, 1.0],
+            [0.0, 1.0, 0.0, 1.0],
+            [0.0, 0.0, 1.0, 1.0],
+        ]
+    )
 
     assert prediction.shape == (3, 4)
     assert torch.equal(prediction, expected)
@@ -103,15 +106,15 @@ def test_binary_prediction_per_second_discards_partial_second():
 @pytest.mark.parametrize("signal_type", ["vmem", "spikes"])
 def test_binary_prediction_with_delay(signal_type):
     """
-    Checks activity before and after the delay, including samples active in both periods or neither. 
+    Checks activity before and after the delay, including samples active in both periods or neither.
     Activity exactly at the delay belongs to the after period.
     """
     threshold = 0.5
     amplitude = threshold if signal_type == "vmem" else 1.0
 
     signal = torch.zeros(4, 10, 1)
-    signal[0, 3, 0] = amplitude       # Before onset only.
-    signal[1, 4, 0] = amplitude       # Exactly at onset.
+    signal[0, 3, 0] = amplitude  # Before onset only.
+    signal[1, 4, 0] = amplitude  # Exactly at onset.
     signal[2, [2, 7], 0] = amplitude  # Before and after onset.
     # Sample 3 remains silent.
 
@@ -122,10 +125,12 @@ def test_binary_prediction_with_delay(signal_type):
     )
     prediction = predictor(signal)
 
-    expected = torch.tensor([
-        [1.0, 0.0, 1.0, 0.0],
-        [0.0, 1.0, 1.0, 0.0],
-    ])
+    expected = torch.tensor(
+        [
+            [1.0, 0.0, 1.0, 0.0],
+            [0.0, 1.0, 1.0, 0.0],
+        ]
+    )
 
     assert prediction.shape == (2, 4)
     assert torch.equal(prediction, expected)
@@ -164,7 +169,7 @@ def test_binary_prediction_with_delay_at_sample_boundaries(signal_delay):
 )
 def test_binary_predictors_threshold_override(predictor_class, kwargs):
     """
-    Checks that passing a threshold during prediction replaces the initialization threshold, 
+    Checks that passing a threshold during prediction replaces the initialization threshold,
     changes predictions accordingly, and updates the stored threshold.
     """
     signal = torch.zeros(3, 8, 1)
@@ -180,10 +185,12 @@ def test_binary_predictors_threshold_override(predictor_class, kwargs):
     overridden_prediction = predictor(signal, threshold=0.5)
 
     expected_initial = torch.zeros(2, 3)
-    expected_overridden = torch.tensor([
-        [0.0, 0.0, 0.0],
-        [1.0, 1.0, 1.0],
-    ])
+    expected_overridden = torch.tensor(
+        [
+            [0.0, 0.0, 0.0],
+            [1.0, 1.0, 1.0],
+        ]
+    )
 
     assert torch.equal(initial_prediction, expected_initial)
     assert torch.equal(overridden_prediction, expected_overridden)

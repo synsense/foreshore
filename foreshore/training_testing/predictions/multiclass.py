@@ -5,9 +5,11 @@ from typing import Optional
 
 __all__ = ["PredictOnlyActive", "PredictMostActive"]
 
+
 class Predict:
     def __call__(self, signal: FloatTensor) -> FloatTensor:
         pass
+
 
 class PredictOnlyActive(Predict):
     """
@@ -25,7 +27,6 @@ class PredictOnlyActive(Predict):
     def __call__(
         self, signal: FloatTensor, threshold: Optional[float] = None
     ) -> FloatTensor:
-        
         """Computes the prediction.
 
         Args:
@@ -75,7 +76,13 @@ class PredictMostActive(Predict):
 
     """
 
-    def __init__(self, signal_type: str, num_class: int, threshold: Optional[float] = None, one_hot = False):
+    def __init__(
+        self,
+        signal_type: str,
+        num_class: int,
+        threshold: Optional[float] = None,
+        one_hot=False,
+    ):
         self.signal_type = signal_type
         self.num_classes = num_class
         self.threshold = threshold
@@ -113,7 +120,7 @@ class PredictMostActive(Predict):
             spikes = signal
         else:
             raise ValueError("Signal type  must be either 'vmem' or 'spikes'")
-        
+
         # sum activity of neurons over time (batch_size x n_classes)
         spike_sum = torch.sum(spikes, dim=1)
         spike_sum_all_neurons = torch.sum(spike_sum, dim=1)
@@ -128,9 +135,11 @@ class PredictMostActive(Predict):
         pred[values == values_2nd] = signal.size()[-1] + 1
         # if no neurons spikes predicted class n_classes+1
         pred[spike_sum_all_neurons == 0] = signal.size()[-1]
-      
+
         if self.one_hot:
-            pred_one_hot = F.one_hot(pred, num_classes=self.num_classes + self.additional_classes).to(torch.float32)
+            pred_one_hot = F.one_hot(
+                pred, num_classes=self.num_classes + self.additional_classes
+            ).to(torch.float32)
             pred = torch.squeeze(pred_one_hot)
 
         return pred

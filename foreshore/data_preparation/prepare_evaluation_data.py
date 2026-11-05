@@ -6,10 +6,12 @@ import numpy as np
 from pathlib import Path
 from typing import Protocol
 
+
 class DataModuleProtocol(Protocol):
     def setup(self) -> None: ...
 
-def prepare_evaluation_data(txt_file,partition,model_path,data_module_cls):
+
+def prepare_evaluation_data(txt_file, partition, model_path, data_module_cls):
     """
     During training we save the cache data path for the AFESim data for each partition.
     If a direct cache path was given to the data module, only direct_cached_data will be stored on the file.
@@ -25,8 +27,8 @@ def prepare_evaluation_data(txt_file,partition,model_path,data_module_cls):
         model_path (str): Path to the trained model specifications and checkpoints
         data_module_cls
     """
-    config_file=os.path.join(model_path, "config.yaml")
-    data_path=os.path.join(model_path, "data/")
+    config_file = os.path.join(model_path, "config.yaml")
+    data_path = os.path.join(model_path, "data/")
     save_name = f"{partition}_input_data.npy"
     with open(txt_file, "r") as f:
         data = dict(line.strip().split("=", 1) for line in f)
@@ -45,18 +47,20 @@ def prepare_evaluation_data(txt_file,partition,model_path,data_module_cls):
 
     # Set the data module
     dl = data_module_cls(
-        batch_size_train = 100, batch_size_val = 10000, batch_size_test = 10000,
-        params_dataset = params_dataset,
-        cache_dataset=True, 
+        batch_size_train=100,
+        batch_size_val=10000,
+        batch_size_test=10000,
+        params_dataset=params_dataset,
+        cache_dataset=True,
         direct_cached_data=cache_dir,
-        reset_cache=False, 
+        reset_cache=False,
     )
     dl.setup()
 
-    if partition == 'test':
+    if partition == "test":
         dataloader = dl.test_dataloader()
 
-    elif partition == 'val':
+    elif partition == "val":
         dataloader = dl.val_dataloader()
 
     # We set the val and test batch size high so we can have a single batch with all the samples.
@@ -65,31 +69,32 @@ def prepare_evaluation_data(txt_file,partition,model_path,data_module_cls):
         for i in range(len(dataloader)):
             save_path = os.path.join(data_path, f"{save_name}_batch_{i}")
             data_test, label_test = next(iter(dataloader))
-            data['data'] =  data_test.squeeze().detach().numpy()
-            data['label'] = label_test.squeeze().detach().numpy()
+            data["data"] = data_test.squeeze().detach().numpy()
+            data["label"] = label_test.squeeze().detach().numpy()
             np.save(save_path, data)
 
     elif len(dataloader) == 1:
         save_path = os.path.join(data_path, f"{save_name}")
         data_test, label_test = next(iter(dataloader))
-        data['data'] =  data_test.squeeze().detach().numpy()
-        data['label'] = label_test.squeeze().detach().numpy()
+        data["data"] = data_test.squeeze().detach().numpy()
+        data["label"] = label_test.squeeze().detach().numpy()
         np.save(save_path, data)
 
     else:
-        raise Exception("Data loader is empty, please check your parameters") 
-   
-def prepare_audio_paths(txt_file,partition):
+        raise Exception("Data loader is empty, please check your parameters")
+
+
+def prepare_audio_paths(txt_file, partition):
     """
     During training we save the cache data path for the AFESim data
-    But also the config_data that points to the original audio paths in each partition. 
+    But also the config_data that points to the original audio paths in each partition.
     The code expects a json file that has 3 keys:
     'train', 'val', and 'test'. The user needs to define which partition
     to use to get the audios and load them for the xyloMonitor_experiment
 
     Args:
         txt_file (str): Path to the text file that was saved during training. This text file includes the paths for AFEsim data and original audio paths
-        partition(str): Indicates the partition data to be used to evaluate the model. Options are: 'train', 'val', or 'test' 
+        partition(str): Indicates the partition data to be used to evaluate the model. Options are: 'train', 'val', or 'test'
     """
     with open(txt_file, "r") as f:
         data = dict(line.strip().split("=", 1) for line in f)

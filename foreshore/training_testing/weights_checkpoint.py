@@ -15,11 +15,10 @@ class WeightsOnlyCheckpoint(ModelCheckpoint):
     The generated weights file uses the original checkpoint path with its extension
     replaced by `.pt`. For example, `model.ckpt` becomes `model.pt`.
     """
+
     def _save_checkpoint(self, trainer, filepath):
         # Get the full checkpoint dictionary Lightning would normally save
-        checkpoint = trainer._checkpoint_connector.dump_checkpoint(
-            weights_only=False
-        )
+        checkpoint = trainer._checkpoint_connector.dump_checkpoint(weights_only=False)
 
         # Save only the model weights
         weights_path = os.path.splitext(filepath)[0] + ".pt"
@@ -31,4 +30,3 @@ class WeightsOnlyCheckpoint(ModelCheckpoint):
 
         if os.path.exists(weights_path):
             os.remove(weights_path)
-

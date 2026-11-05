@@ -8,11 +8,13 @@ from torchmetrics import Accuracy, Metric, MetricCollection
 from typing import Callable, Dict, Optional, List, Tuple, Union
 
 import sys
-path = '/home/karlaburelo/Repositories/training_pipelines/rockpool_training_pipeline/training_testing'
+
+path = "/home/karlaburelo/Repositories/training_pipelines/rockpool_training_pipeline/training_testing"
 sys.path.append(path)
 
 from loss import BaseLoss
 from metrics.non_scalar_metrics import BaseNonScalarMetric
+
 
 def unpack_metrics_dict(metrics_dict: Dict[str, Dict]):
     """Unpack keys with multiple stages, such as "train, test.
@@ -63,7 +65,7 @@ class TrainingRockpoolModule(LightningModule):
         non_scalar_metrics: Optional[Dict[str, BaseNonScalarMetric]] = None,
         hp_metric: Optional[str] = None,
         predictor: Optional[Callable] = None,
-        checkpoint_metric: str = "Accuracy"
+        checkpoint_metric: str = "Accuracy",
     ):
         super().__init__()
         self.register_metrics(metrics)
@@ -90,32 +92,32 @@ class TrainingRockpoolModule(LightningModule):
                 b.detach_()
             else:
                 b.requires_grad_(False)
-    
+
     def param_clamper(self):
         """Clamp specific LIF parameters"""
         model = self.model
-        for k,v in model.seq.named_children():
-           
-            if 'LIF' in k:
+        for k, v in model.seq.named_children():
+
+            if "LIF" in k:
                 leak_mode = v.leak_mode
                 if leak_mode == "taus":
-                    dt = model.seq.simulation_parameters()[k]['dt']
-                    v.tau_mem.data = v.tau_mem.data.clamp(dt, 100*dt)
-                    v.tau_syn.data = v.tau_syn.data.clamp(dt, 100*dt)
+                    dt = model.seq.simulation_parameters()[k]["dt"]
+                    v.tau_mem.data = v.tau_mem.data.clamp(dt, 100 * dt)
+                    v.tau_syn.data = v.tau_syn.data.clamp(dt, 100 * dt)
                 elif leak_mode == "decays":
                     v.alpha.data = v.alpha.data.clamp(0.5, 0.99)
-                    v.beta.data = v.beta.data.clamp(0.5,0.99)
+                    v.beta.data = v.beta.data.clamp(0.5, 0.99)
                 else:
-                    raise ValueError("Time constant training currently is supported for leak_mode=taus or leak_mode=decays")    
+                    raise ValueError(
+                        "Time constant training currently is supported for leak_mode=taus or leak_mode=decays"
+                    )
 
-        return model      
-
+        return model
 
     def forward(self, x: FloatVector) -> FloatVector:
         """Compute the forward method"""
         embedding, _, _ = self.model(x)
-        return embedding    
-
+        return embedding
 
     def training_step(self, batch: Tuple[FloatVector], batch_idx: int) -> float:
         """Reset model state, pass the training data through the model and get the training loss"""
@@ -134,15 +136,11 @@ class TrainingRockpoolModule(LightningModule):
         self.execute_non_scalar_metrics(stage="train", execute_per="step")
         # Get loss and log it
         loss, __ = self.get_loss(
-            stage="train",
-            preds=None,
-            data=signal.float(),
-            target=target,
-            output=out
+            stage="train", preds=None, data=signal.float(), target=target, output=out
         )
 
         return loss
-    
+
     def validation_step(self, batch: Tuple[FloatVector], batch_idx: int) -> float:
         """Reset model state, pass the validation data through the model and get the validation loss"""
         # pass data through model
@@ -153,18 +151,18 @@ class TrainingRockpoolModule(LightningModule):
 
         # Non scalar metrics
         self.accumulate_non_scalar_metrics(
-            stage="valid", data=signal.float(), target=target, output=out, preds=prediction
+            stage="valid",
+            data=signal.float(),
+            target=target,
+            output=out,
+            preds=prediction,
         )
         self.execute_non_scalar_metrics(stage="valid", execute_per="step")
         # Get loss and log it
         loss, __ = self.get_loss(
-            stage="valid",
-            preds=None,
-            data=signal.float(),
-            target=target,
-            output=out
+            stage="valid", preds=None, data=signal.float(), target=target, output=out
         )
-        
+
         return loss
 
     def test_step(self, batch: Tuple[FloatVector], batch_idx: int) -> float:
@@ -173,22 +171,22 @@ class TrainingRockpoolModule(LightningModule):
 
         signal, target = batch
         out = self.model(signal.float()).to(self.device)
-        
+
         # Non scalar metrics
         self.accumulate_non_scalar_metrics(
-            stage="test", data=signal.float(), target=target, output=out, preds=None, 
-            test_signal_type = self.predictor.signal_type,
-            test_threshold = self.predictor.threshold
+            stage="test",
+            data=signal.float(),
+            target=target,
+            output=out,
+            preds=None,
+            test_signal_type=self.predictor.signal_type,
+            test_threshold=self.predictor.threshold,
         )
         self.execute_non_scalar_metrics(stage="test", execute_per="step")
 
         # Loss and metrics
         loss, __ = self.get_loss(
-            stage="test",
-            preds=None,
-            data=signal.float(),
-            target=target,
-            output=out
+            stage="test", preds=None, data=signal.float(), target=target, output=out
         )
 
         return loss
@@ -276,7 +274,15 @@ class TrainingRockpoolModule(LightningModule):
 
         return total, calculated
 
-    def metrics_and_loss(self,stage=None,data=None,output=None,preds=None,target=None,prog_bar=False,**kwargs,
+    def metrics_and_loss(
+        self,
+        stage=None,
+        data=None,
+        output=None,
+        preds=None,
+        target=None,
+        prog_bar=False,
+        **kwargs,
     ):
         """Call to get the loss and log the metrics
 
@@ -307,7 +313,14 @@ class TrainingRockpoolModule(LightningModule):
         )
         return total_loss, loss_components
 
-    def accumulate_non_scalar_metrics( self, stage: str, data: torch.Tensor, output: torch.Tensor, preds: torch.Tensor, target: torch.Tensor, **kwargs,
+    def accumulate_non_scalar_metrics(
+        self,
+        stage: str,
+        data: torch.Tensor,
+        output: torch.Tensor,
+        preds: torch.Tensor,
+        target: torch.Tensor,
+        **kwargs,
     ):
         """
         Execute the `accumulate` methods of non scalar metrics.
@@ -412,6 +425,7 @@ class TrainingRockpoolModule(LightningModule):
         """
         super().on_before_zero_grad(optimizer)
 
+
 class ThresholdSweep(TrainingRockpoolModule):
     """
     Child class of TrainingRockpoolModule.
@@ -434,15 +448,15 @@ class ThresholdSweep(TrainingRockpoolModule):
         non_scalar_metrics: Optional[Dict[str, BaseNonScalarMetric]] = None,
         hp_metric: Optional[str] = None,
         predictor: Optional[Callable] = None,
-        monitored_thresholds: List = [0.9,1.0,1.1,1.2],
-        checkpoint_metric: str = 'BalancedAccuracy'
+        monitored_thresholds: List = [0.9, 1.0, 1.1, 1.2],
+        checkpoint_metric: str = "BalancedAccuracy",
     ) -> None:
         super().__init__(
             backbone=backbone,
             losses=losses,
             metrics=metrics,
             hp_metric=hp_metric,
-            non_scalar_metrics = non_scalar_metrics,
+            non_scalar_metrics=non_scalar_metrics,
             predictor=predictor,
             checkpoint_metric=checkpoint_metric,
         )
@@ -453,26 +467,28 @@ class ThresholdSweep(TrainingRockpoolModule):
         """
         Check the values of the metrics to be used for saving the checkpoint and choose the best
         metric value together with its corresponding threshold
-        
+
         Args:
             metric_dict (Dict of dict): Keys correspond to metrics checked for saving a checkpoint,
             values are the value of the corresponding metric.
         """
         best_metric_dic = dict()
         current_metric_value = 0
-        for (key, value) in metric_dict.items():
+        for key, value in metric_dict.items():
             if self.checkpoint_metric in key:
                 if value >= current_metric_value:
                     current_metric_value = value
-                    current_th = key.split('th_')[1].split(f'/{stage}')[0]
-                    current_th = float(current_th)/10
+                    current_th = key.split("th_")[1].split(f"/{stage}")[0]
+                    current_th = float(current_th) / 10
 
-        best_metric_dic[f'{self.checkpoint_metric }'] = current_metric_value
-        best_metric_dic['th'] = current_th
+        best_metric_dic[f"{self.checkpoint_metric }"] = current_metric_value
+        best_metric_dic["th"] = current_th
 
         self.log_dict(best_metric_dic)
 
-    def log_metrics(self, stage, prog_bar=False, batch_size=None, append_name_metrics = None, **kwargs):
+    def log_metrics(
+        self, stage, prog_bar=False, batch_size=None, append_name_metrics=None, **kwargs
+    ):
         """
         Overrides the parent log_metrics function.
         Modify the keys of the metrics dictionary to add the threshold used at the moment of the metric calculation
@@ -489,22 +505,22 @@ class ThresholdSweep(TrainingRockpoolModule):
 
         if append_name_metrics:
             new_metric_dict = {}
-            for (key, value) in metric_dict.items():
-                key_split = key.split(f'/{stage}')[0]
-                new_key  = f'{key_split}_{append_name_metrics}/{stage}'
-                new_metric_dict[new_key]  = value
+            for key, value in metric_dict.items():
+                key_split = key.split(f"/{stage}")[0]
+                new_key = f"{key_split}_{append_name_metrics}/{stage}"
+                new_metric_dict[new_key] = value
             self.log_dict(new_metric_dict, prog_bar=prog_bar, batch_size=batch_size)
         else:
             self.log_dict(metric_dict, prog_bar=prog_bar, batch_size=batch_size)
-        
+
         return new_metric_dict
-    
+
     def training_step(self, batch: Tuple[FloatVector], batch_idx: int) -> float:
         """
         In addition to resetting the model state and passing the data through the model,
-        we performed a threhsold sweep. The code expects to receive membrane potentials of 
-        the output neurons from the model. These membrane potentials are thresholded with 
-        each of the thresholds specified in `monitored_thresholds`. 
+        we performed a threhsold sweep. The code expects to receive membrane potentials of
+        the output neurons from the model. These membrane potentials are thresholded with
+        each of the thresholds specified in `monitored_thresholds`.
         If the membrane potential is greater than the threshold, we register a spike for that paritcular
         neuron on that specific time step. The spiking output is then used to compute the metrics.
         Non scalar metrics and loss for the training step are also computed.
@@ -518,14 +534,17 @@ class ThresholdSweep(TrainingRockpoolModule):
         out = self.model(signal.float()).to(self.device)
         # Threshold sweep
         for th in self.monitored_thresholds:
-            prediction = self.predictor(out, threshold = th).detach().to(self.device)
+            prediction = self.predictor(out, threshold=th).detach().to(self.device)
             th_name = str(th)
-            th_name = th_name.replace('.','')
-            _ = self.log_metrics(stage="train",
-                             preds=prediction,
-                             target=target,
-                             output=out,
-                             prog_bar=True,append_name_metrics = f'th_{th_name}')
+            th_name = th_name.replace(".", "")
+            _ = self.log_metrics(
+                stage="train",
+                preds=prediction,
+                target=target,
+                output=out,
+                prog_bar=True,
+                append_name_metrics=f"th_{th_name}",
+            )
 
         # Non scalar metrics
         self.accumulate_non_scalar_metrics(
@@ -534,11 +553,7 @@ class ThresholdSweep(TrainingRockpoolModule):
         self.execute_non_scalar_metrics(stage="train", execute_per="step")
         # Get loss and log it
         loss, __ = self.get_loss(
-            stage="train",
-            preds=None,
-            data=signal.float(),
-            target=target,
-            output=out
+            stage="train", preds=None, data=signal.float(), target=target, output=out
         )
 
         return loss
@@ -546,9 +561,9 @@ class ThresholdSweep(TrainingRockpoolModule):
     def validation_step(self, batch: Tuple[FloatVector], batch_idx: int) -> float:
         """
         In addition to resetting the model state and passing the data through the model,
-        we performed a threhsold sweep. The code expects to receive membrane potentials of 
-        the output neurons from the model. These membrane potentials are thresholded with 
-        each of the thresholds specified in `monitored_thresholds`. 
+        we performed a threhsold sweep. The code expects to receive membrane potentials of
+        the output neurons from the model. These membrane potentials are thresholded with
+        each of the thresholds specified in `monitored_thresholds`.
         If the membrane potential is greater than the threshold, we register a spike for that paritcular
         neuron on that specific time step. The spiking output is then used to compute the metrics.
         Non scalar metrics and loss for the validation step are also computed.
@@ -560,41 +575,44 @@ class ThresholdSweep(TrainingRockpoolModule):
         out = self.model(signal.float()).to(self.device)
         all_monitored_metrics = dict()
         for th in self.monitored_thresholds:
-            prediction = self.predictor(out, threshold = th).detach().to(self.device)
+            prediction = self.predictor(out, threshold=th).detach().to(self.device)
             th_name = str(th)
-            th_name = th_name.replace('.','')
-            new_metrics = self.log_metrics(stage="valid",
-                             preds=prediction,
-                             target=target,
-                             output=out,
-                             prog_bar=True,append_name_metrics = f'th_{th_name}')
-            for (key, value) in new_metrics.items():
+            th_name = th_name.replace(".", "")
+            new_metrics = self.log_metrics(
+                stage="valid",
+                preds=prediction,
+                target=target,
+                output=out,
+                prog_bar=True,
+                append_name_metrics=f"th_{th_name}",
+            )
+            for key, value in new_metrics.items():
                 all_monitored_metrics[key] = value
-        
-        self.register_best_metric(metric_dict = all_monitored_metrics, stage = "valid")
+
+        self.register_best_metric(metric_dict=all_monitored_metrics, stage="valid")
 
         # Non scalar metrics
         self.accumulate_non_scalar_metrics(
-            stage="valid", data=signal.float(), target=target, output=out, preds=prediction
+            stage="valid",
+            data=signal.float(),
+            target=target,
+            output=out,
+            preds=prediction,
         )
         self.execute_non_scalar_metrics(stage="valid", execute_per="step")
         # Get loss and log it
         loss, __ = self.get_loss(
-            stage="valid",
-            preds=None,
-            data=signal.float(),
-            target=target,
-            output=out
+            stage="valid", preds=None, data=signal.float(), target=target, output=out
         )
-        
+
         return loss
 
     def test_step(self, batch: Tuple[FloatVector], batch_idx: int) -> float:
         """
         In addition to resetting the model state and passing the data through the model,
-        we performed a threhsold sweep. The code expects to receive membrane potentials of 
-        the output neurons from the model. These membrane potentials are thresholded with 
-        each of the thresholds specified in `monitored_thresholds`. 
+        we performed a threhsold sweep. The code expects to receive membrane potentials of
+        the output neurons from the model. These membrane potentials are thresholded with
+        each of the thresholds specified in `monitored_thresholds`.
         If the membrane potential is greater than the threshold, we register a spike for that paritcular
         neuron on that specific time step. The spiking output is then used to compute the metrics.
         Non scalar metrics and loss for the test step are also computed.
@@ -605,36 +623,33 @@ class ThresholdSweep(TrainingRockpoolModule):
         signal, target = batch
         out = self.model(signal.float()).to(self.device)
         for th in self.monitored_thresholds:
-            prediction = self.predictor(out, threshold = th).to(self.device)
+            prediction = self.predictor(out, threshold=th).to(self.device)
             th_name = str(th)
-            th_name = th_name.replace('.','')
-            _ = self.log_metrics(stage="test",
-                             preds=prediction,
-                             target=target,
-                             output=out,
-                             prog_bar=True,append_name_metrics = f'th_{th_name}')
-        
+            th_name = th_name.replace(".", "")
+            _ = self.log_metrics(
+                stage="test",
+                preds=prediction,
+                target=target,
+                output=out,
+                prog_bar=True,
+                append_name_metrics=f"th_{th_name}",
+            )
+
         # Non scalar metrics
         self.accumulate_non_scalar_metrics(
-            stage="test", data=signal.float(), target=target, output=out, preds=None, 
-            test_signal_type = self.predictor.signal_type,
-            test_threshold = self.predictor.threshold
+            stage="test",
+            data=signal.float(),
+            target=target,
+            output=out,
+            preds=None,
+            test_signal_type=self.predictor.signal_type,
+            test_threshold=self.predictor.threshold,
         )
         self.execute_non_scalar_metrics(stage="test", execute_per="step")
 
         # Loss and metrics
         loss, __ = self.get_loss(
-            stage="test",
-            preds=None,
-            data=signal.float(),
-            target=target,
-            output=out
+            stage="test", preds=None, data=signal.float(), target=target, output=out
         )
 
         return loss
-
-   
-
-
-
-

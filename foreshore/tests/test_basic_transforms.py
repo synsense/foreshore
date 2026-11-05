@@ -9,6 +9,7 @@ from training_testing.transforms.basic_transforms import (
 
 # -------------------------------- RobustAmplitudeScale -------------------------------- #
 
+
 def test_robust_scale_excludes_outlier_from_reference():
     """
     Checks that the robust reference excludes the extreme value,
@@ -33,7 +34,7 @@ def test_robust_scale_excludes_outlier_from_reference():
 
 def test_robust_scale_default_outlier_fraction():
     """
-    Checks that the default 1% outlier setting excludes two extreme values among 
+    Checks that the default 1% outlier setting excludes two extreme values among
     200 samples when selecting the reference.
     """
     # Two outliers among 200 samples: the reference should remain 1.
@@ -106,7 +107,7 @@ def test_robust_scale_empty_input_is_unchanged():
     Confirms that an empty array is returned unchanged.
     """
     data = np.array([], dtype=float)
-    
+
     result = RobustAmplitudeScale()(data)
 
     assert result is data
@@ -114,9 +115,10 @@ def test_robust_scale_empty_input_is_unchanged():
 
 # ------------------------------------ AmplitudeScale ----------------------------------- #
 
+
 def test_amplitude_scale_uses_absolute_peak():
     """
-    Checks that scaling uses the largest absolute amplitude, 
+    Checks that scaling uses the largest absolute amplitude,
     including when the peak is negative.
     """
     data = np.array([-4.0, -2.0, 0.0, 1.0])
@@ -163,13 +165,15 @@ def test_amplitude_scale_silent_input():
 )
 def test_scaling_uses_one_factor_across_channels(transform):
     """
-    Checks that both scalers use one shared factor across channels, 
+    Checks that both scalers use one shared factor across channels,
     preserve shape, and do not modify the original array.
     """
-    data = np.array([
-        [-4.0, 2.0],
-        [1.0, -2.0],
-    ])
+    data = np.array(
+        [
+            [-4.0, 2.0],
+            [1.0, -2.0],
+        ]
+    )
     original = data.copy()
 
     result = transform(data)
@@ -181,24 +185,30 @@ def test_scaling_uses_one_factor_across_channels(transform):
     )
     np.testing.assert_array_equal(data, original)
 
+
 # --------------------------------------- SwapAxes -------------------------------------- #
 
+
 def test_swap_axes_defaults():
-    """	
+    """
     Checks that the default operation swaps axes 0 and 1, including the resulting values and shape.
     """
-    data = np.array([
-        [1, 2, 3],
-        [4, 5, 6],
-    ])
+    data = np.array(
+        [
+            [1, 2, 3],
+            [4, 5, 6],
+        ]
+    )
 
     result = SwapAxes()(data)
 
-    expected = np.array([
-        [1, 4],
-        [2, 5],
-        [3, 6],
-    ])
+    expected = np.array(
+        [
+            [1, 4],
+            [2, 5],
+            [3, 6],
+        ]
+    )
 
     assert result.shape == (3, 2)
     np.testing.assert_array_equal(result, expected)
@@ -232,19 +242,22 @@ def test_swap_axes_twice_restores_input():
 
 # ------------------------------------- LabelMapping ------------------------------------ #
 
+
 @pytest.mark.parametrize(
     "original_label, expected_label",
     [(1, 0), (2, 1), (3, 1)],
 )
-def test_label_mapping_allows_shared_target_labels(original_label,expected_label):
+def test_label_mapping_allows_shared_target_labels(original_label, expected_label):
     """
     Checks that multiple original labels can map to the same target
     """
-    transform = LabelMapping(mapping=[
-        [1, 0],
-        [2, 1],
-        [3, 1],
-    ])
+    transform = LabelMapping(
+        mapping=[
+            [1, 0],
+            [2, 1],
+            [3, 1],
+        ]
+    )
 
     assert transform(original_label) == expected_label
 
@@ -253,11 +266,13 @@ def test_label_mapping_does_not_depend_on_row_order():
     """
     Confirms that lookup uses the original label, not its row position.
     """
-    transform = LabelMapping(mapping=[
-        [3, 20],
-        [1, 10],
-        [2, 30],
-    ])
+    transform = LabelMapping(
+        mapping=[
+            [3, 20],
+            [1, 10],
+            [2, 30],
+        ]
+    )
 
     assert transform(1) == 10
     assert transform(2) == 30
