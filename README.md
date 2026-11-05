@@ -1,5 +1,5 @@
 # Rockpool training pipeline
-In this project we provide a training pipeline example for Rockpool.
+This repository provides a training pipeline example for Rockpool.
 The main branch contains templates for dataset, datamodule as well as general deployment and debugging example code.
 We provide three branches with example code. 
 
