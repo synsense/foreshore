@@ -5,7 +5,7 @@ from rockpool.timeseries import TSContinuous
 from rockpool.devices.xylo.syns65302 import AFESimExternal
 from rockpool.devices.xylo.syns61201.afe_sim_empirical import AFESim
 
-__all__ = ["AfeSim", "AFESim3", "AFESimPDM_transform_output"]
+__all__ = ["AfeSim", "AFESim3"]
 
 
 @dataclass
