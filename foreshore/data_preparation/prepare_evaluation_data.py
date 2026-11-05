@@ -10,7 +10,7 @@ def prepare_evaluation_data(txt_file, partition, model_path, data_module_cls):
     Otherwise, the data.txt file will contain the cache_path and cache_id.
     Once having the cache path and the configuration used during training, the code calls the DataModule
     to get all the samples from the give partition ('train', 'val', 'test')
-    We format the data as a dictionary with 'data' and 'label' keys. XyloExperimentXyloSim and XyloExperimentXyloSamna expect this format.
+    We format the data as a dictionary with 'data' and 'label' keys. XyloSimExperiment and XyloSamnaExperiment expect this format.
     This dictionary will be saved in the correspoding experiment folder, this ensures the model is evaluated with the correct data.
 
     Args:
