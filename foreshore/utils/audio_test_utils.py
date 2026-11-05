@@ -8,7 +8,7 @@ import subprocess
 # ------------------------------------------------  Get audio object ------------------------------------------------ #
 def get_wave_object(audio_input_file, direct_data=None):
     """
-    Gets an audio file, calculates its bytes per minute
+    Gets an audio file, calculates its bytes per sample
     and returns the wav object to be playerd, together with its duration
     Alternatively, one can give the array and sample rate in case the file
     is not stored as a wavfile.
