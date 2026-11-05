@@ -87,7 +87,12 @@ class TrainingRockpoolModule(LightningModule):
                 b.requires_grad_(False)
 
     def param_clamper(self):
-        """Clamp specific LIF parameters"""
+        """
+        Clamp specific LIF parameters.
+        In LIFTorch module time constants (membrane decay parameters) are by default trainable, unless initialized as Constant by the user.
+        This clamper guarantees that they do not go out of allowed range during training.
+        Please See https://rockpool.ai/reference/_autosummary/nn.modules.LIFTorch.html for more information about this module.
+        """
         model = self.model
         for k, v in model.seq.named_children():
 
