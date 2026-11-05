@@ -1,19 +1,14 @@
 import os
-import sys
 import logging
 import numpy as np
-from pathlib import Path
 import pytorch_lightning as pl
 from tonic import DiskCachedDataset
 from torchvision.transforms import Compose
-from typing import Callable, Iterable, Optional, Tuple, Union
+from typing import Callable, Iterable, Optional
 from torch.utils.data import DataLoader, WeightedRandomSampler
 
-repo_path = str(Path(__file__).parent.parent)
-sys.path.append(repo_path)
 # from your_dataset_repo.dataset import DATA_PATH, YourDataSet
-from utils.cache_utils import create_config_str
-
+from foreshore.utils.cache_utils import create_config_str
 
 class ForeshoreDataModule(pl.LightningDataModule):
     """

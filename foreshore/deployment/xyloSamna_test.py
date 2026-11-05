@@ -1,9 +1,4 @@
 import os
-import sys
-from pathlib import Path
-
-repo_path = str(Path(__file__).parent.parent)
-sys.path.append(repo_path)
 from xylo_deployment import XyloExperimentXyloSamna
 import matplotlib.pyplot as plt
 

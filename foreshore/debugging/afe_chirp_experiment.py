@@ -1,18 +1,10 @@
 import os
-import sys
 import numpy as np
-from pathlib import Path
 from scipy.io import wavfile
 import matplotlib.pyplot as plt
-
-repo_path = str(Path(__file__).parent.parent)
-debug_path = str(Path(__file__).parent)
-sys.path.append(debug_path)
 from chirp_gen import ChirpGen
-
-sys.path.append(repo_path)
-from utils.xylohdk_utils import find_xylo
-from utils.audio_test_utils import get_wave_object
+from foreshore.utils.xylohdk_utils import find_xylo
+from foreshore.utils.audio_test_utils import get_wave_object
 
 dt_AFE_xyloA3 = 0.009994
 dt_AFE_xyloA2 = 0.01

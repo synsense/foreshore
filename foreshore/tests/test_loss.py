@@ -2,7 +2,7 @@ import pytest
 import torch
 import torch.nn.functional as F
 
-from tratraining_testing.loss import (
+from foreshore.tratraining_testing.loss import (
     BinaryPeakLoss,
     PeakLoss,
     VmemLoss,

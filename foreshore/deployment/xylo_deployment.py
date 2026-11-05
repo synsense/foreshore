@@ -1,13 +1,8 @@
 import os
-import sys
 import time
 import samna
 import numpy as np
-from pathlib import Path
 import pytorch_lightning as pl
-
-repo_path = str(Path(__file__).parent.parent)
-sys.path.append(str(repo_path))
 from utils.xylohdk_utils import find_xylo
 from deployment.xylo_experiment import XyloExperiment
 from utils.audio_test_utils import get_wave_object

@@ -6,15 +6,8 @@ from rockpool.nn.modules import TorchModule
 from pytorch_lightning import LightningModule
 from torchmetrics import Accuracy, Metric, MetricCollection
 from typing import Callable, Dict, Optional, List, Tuple, Union
-
-import sys
-
-path = "/home/karlaburelo/Repositories/training_pipelines/rockpool_training_pipeline/training_testing"
-sys.path.append(path)
-
-from loss import BaseLoss
-from metrics.non_scalar_metrics import BaseNonScalarMetric
-
+from foreshore.training_testing.loss import BaseLoss
+from foreshore.training_testing.metrics.non_scalar_metrics import BaseNonScalarMetric
 
 def unpack_metrics_dict(metrics_dict: Dict[str, Dict]):
     """Unpack keys with multiple stages, such as "train, test.

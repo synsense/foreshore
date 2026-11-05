@@ -1,6 +1,6 @@
 import numpy as np
 import pytest
-from training_testing.transforms.basic_transforms import (
+from foreshore.training_testing.transforms.basic_transforms import (
     RobustAmplitudeScale,
     AmplitudeScale,
     SwapAxes,

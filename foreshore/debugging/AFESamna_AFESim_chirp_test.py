@@ -1,10 +1,5 @@
-import sys
-from pathlib import Path
 import matplotlib.pyplot as plt
-
-repo_path = str(Path(__file__).parent.parent)
-sys.path.append(repo_path)
-from afe_chirp_experiment import AFE_chirp_experiment
+from foreshore.debugging.afe_chirp_experiment import AFE_chirp_experiment
 
 # ------------------------------------------- TEST PARAMS ------------------------------------------- #
 # Select which device are you using for delpoyment, XyloA2 or XyloA3

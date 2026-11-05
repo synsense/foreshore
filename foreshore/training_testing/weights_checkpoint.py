@@ -5,7 +5,7 @@ from pytorch_lightning.callbacks import ModelCheckpoint
 
 class WeightsOnlyCheckpoint(ModelCheckpoint):
     """
-    Checkpoint callback that saves only model weights instead of a full Lightning checkpoint.
+    Checkpoint callback that saves only model weights (and other trained parameters, if any)
 
     The callback uses PyTorch Lightning's internal checkpoint connector to create the
     complete checkpoint dictionary, then saves only its `state_dict` to a `.pt`

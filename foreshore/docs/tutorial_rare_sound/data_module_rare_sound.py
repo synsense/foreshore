@@ -1,15 +1,14 @@
 import os
 import sys
 import numpy as np
-from pathlib import Path
 from tonic import DiskCachedDataset
 from typing import Callable, Iterable, Optional, Tuple, Union
 
-repo_path = str(Path(__file__).parent.parent.parent)
+repo_path = str("/opt/hdds/karla6/")
 sys.path.append(repo_path)
 from mivia_audio_events.dataset import DATA_PATH, MIVIAAudioEvents
-from utils.cache_utils import create_config_str
-from training_testing.data_module import ForeshoreDataModule
+from foreshore.utils.cache_utils import create_config_str
+from foreshore.training_testing.data_module import ForeshoreDataModule
 
 
 class RaresoundsDataModule(ForeshoreDataModule):

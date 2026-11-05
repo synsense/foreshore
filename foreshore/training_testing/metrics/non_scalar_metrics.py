@@ -3,7 +3,7 @@ import numpy as np
 from typing import List, Tuple
 from torch import FloatTensor
 import matplotlib.pyplot as plt
-from predictions.binary import Predict
+from foreshore.training_testing.predictions.binary import Predict
 from abc import ABC, abstractmethod
 from torchmetrics.metric import Metric
 from torchmetrics import ConfusionMatrix as ConfusionMatrix_
