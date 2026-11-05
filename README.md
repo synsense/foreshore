@@ -68,15 +68,15 @@ In these modes, we are not using the AFE front-end, which takes an audio and fil
 
 An example code on how to deploy the model in XyloSim and XyloSamna can be found under `./deployment/xyloSim.py` and `./deployment/xyloSamna.py` respectively.
 
-Note that in the rare-sound branch we have ran the experiments and also plotted and save the metrics. See the documentation of `XyloExperimentXyloSim` and `XyloExperimentXyloSamna` to better understand the use of `XyloExperiment`
+Note that in the rare-sound branch we have ran the experiments and also plotted and save the metrics. See the documentation of `XyloSimExperiment` and `XyloSamnaExperiment` to better understand the use of `XyloExperiment`
 
 ### Model deployment in XyloMonitor
 For this test, the user must connect a xylo board and a speaker to the PC.
-`XyloExperimentXyloMonitor` is very similar to the experiments using `XyloSim` and `XyloSamna`.
+`XyloMonitorExperiment` is very similar to the experiments using `XyloSim` and `XyloSamna`.
 However, the input is different: in this mode, we are using the AFE front-end. 
-Thus, the input of this test is a real audio. `XyloExperimentXyloMonitor` finds the json file inside the data file saved during the training process (data.txt)
+Thus, the input of this test is a real audio. `XyloMonitorExperiment` finds the json file inside the data file saved during the training process (data.txt)
 This json file contains a dictionary with the original audio paths used for training, validation and test. This is important since we want to make sure to use the correct audios for evaluation.
-The user can refer to the `XyloExperimentXyloMonitor` documentation and use `xyloMonitor_test.py` to run their own XyloMonitor experiments.
+The user can refer to the `XyloMonitorExperiment` documentation and use `xyloMonitor_test.py` to run their own XyloMonitor experiments.
 
 ## Debugging tools 
 'My results in XyloSim and XyloSamna are great but my model performance decays when using XyloMonitor, what do I do?'
