@@ -1,15 +1,11 @@
 import os
-import sys
 import yaml
 import json
 import numpy as np
-from pathlib import Path
 from typing import Protocol
-
 
 class DataModuleProtocol(Protocol):
     def setup(self) -> None: ...
-
 
 def prepare_evaluation_data(txt_file, partition, model_path, data_module_cls):
     """
