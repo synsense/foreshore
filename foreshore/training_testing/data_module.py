@@ -7,7 +7,22 @@ from torchvision.transforms import Compose
 from typing import Callable, Iterable, Optional
 from torch.utils.data import DataLoader, WeightedRandomSampler
 
-# from your_dataset_repo.dataset import DATA_PATH, YourDataSet
+"""
+This script includes the general ForeshoreDataModule that you can use for training your model.
+This module is based on LightningDataModule and includes extra useful functions to train a model for Xylo.
+In the tutorial DataModule (/docs/tutorial_rare_sound/data_module_template.ipynb), we explain how to use the 
+ForeshoreDataModule to build your own. In particular, we explain how to adapt the `_get_dataset()` function to your use-case.
+Note that the DataModule calls an existing Dataset that you will also need to create.
+Remember to import your dataset at the beginning of your DataModule
+
+```
+from your_dataset_repo.dataset import DATA_PATH, YourDataSet
+
+```
+
+See also the train_rare_sound tutorial (/docs/tutorial_rare_sound/train_rare_sound.ipynb) to see how the DataModule fits in the training pipeline.
+"""
+
 from foreshore.utils.cache_utils import create_config_str
 
 class ForeshoreDataModule(pl.LightningDataModule):

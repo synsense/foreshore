@@ -9,6 +9,14 @@ from typing import Callable, Dict, Optional, List, Tuple, Union
 from foreshore.training_testing.loss import BaseLoss
 from foreshore.training_testing.metrics.non_scalar_metrics import BaseNonScalarMetric
 
+"""
+This script includes the TrainingRockpoolModule that Foreshore uses to train your model.
+This module is based on LightningModule and includes extra useful functions to handle the training, validation, and test stages of the trianing.
+It also handles the logging of the metrics and loss. 
+
+See also the train_rare_sound tutorial (/docs/tutorial_rare_sound/train_rare_sound.ipynb) to see how the TrainingRocpoolModule is used in the training pipeline.
+"""
+
 def unpack_metrics_dict(metrics_dict: Dict[str, Dict]):
     """Unpack keys with multiple stages, such as "train, test.
 
