@@ -11,19 +11,14 @@ from typing import Tuple, Optional, Callable
 DATA_PATH = pathlib.Path(__file__).absolute().parent.parent / "data"
 
 """
-This is a template for a dataset. While the datamodule should only handle calling the partition, cacheing the data and returning the data,
-the dataset should handle any other extra 'handling' of the data that is not exactly a pre-processing. For example, when we download a 
-dataset, the labels sometimes come inside a metadata file, or a csv file, and we have to open those files to properly extract the labels. 
-Another example is when the audios of a dataset are of different durations, when training with pytroch we need to form batches of data.
-Hence, all the data samples have to be of the same shape. Now, one could argue that you can simply add a FixLength transform,
-but imagine the case where the user wants to train with 3 second samples and samples are in the order of minutes, the user will essentially 'trash' 
-57 seconds of a 1 minute sample. In the dataset, we will handle these cases where we will get the labels, split the data, and even create new 
-labels. It will all depend on the data and the application. 
-See branches rare-sound and baby-cry, to see examples of datastes and datamodules. These examples should give a better idea of what one can do 
-at the dataset level.
+This script includes a basic Dataset template that you can use for your data.
+While the datamodule should only handle calling the partition, cacheing the data and returning the data,
+the dataset should handle any other extra 'handling' of the data that is not exactly a pre-processing. 
 
+See dataset_template tutorial (/docs/tutorial_rare_sound/dataset_template.ipynb) for a practical example
+on how to modify and extend this code to your data. In that tutorial we use the `MIVIAAudioEvents` dataset
+The structure of the data and labels will define the functions needed for your specific Dataset.
 """
-
 
 def default_classes():
     """
@@ -103,17 +98,6 @@ class YourDataset:
         of the audios and their label. Remember that these audios can be the ones the code modifies to split, for example, a 1 minute audio into many 3 second samples.
         We ignore the trasform for the config string because these are usually called during training, and for that, we use the datamodule.
         The location of the transformed and cached data will be specified in the cache string of the datamodule.
-
-        How is this config string being used?
-        The config string will become a hash string, which will be part of the name of the json file that has the dictionary of the paths and labels.
-        These are some examples on how this decision could be benefitial:
-        Let's say we want to split the data always in 0.8-0.1-0.1 for train-val-test. However, during training we try many transforms. We will essentially mix and match all the data.
-        Instead, this apporach will lock the data that is always going to be used for training, validation and testing, regardless of the transformations we decide to use on the data later on
-        Additionally, since this json file has the audio paths, if we would like to share our trained model to some collaborator and they wish to test it, we can simply shared this json config file
-        so they can easily access the test data, or even if they want to train another model, they can easily use the same training data as we do.
-        This apporach can also facilitates a post-training analysis, where we can, for example, catch which specific samples out model is failing.
-
-        In conclusion, this approach of creating a unique hash line, will give us better control of how we split the data and speed the data loading proccess.
 
         Returns:
             config_str (str): string including all the parameters used to call the dataset
