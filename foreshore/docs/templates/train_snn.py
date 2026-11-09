@@ -2,7 +2,7 @@
 Training and testing entry point for SNN experiments using PyTorch Lightning CLI.
 
 This script provides a command-line interface for running training and testing
-experiments with the ThresholdSweep model and YourDataModule. Configuration
+experiments with the TrainingRockpoolModule model and YourDataModule. Configuration
 is managed via YAML files and automatically saved to MLFlow for each run.
 
 Usage:
@@ -23,7 +23,7 @@ Configuration:
 Requirements:
     - PyTorch Lightning CLI
     - MLFlow logger configured in train.yaml
-    - ThresholdSweep (LightningModule) and YourDataModule classes
+    - TrainingRockpoolModule (LightningModule) and YourDataModule classes
 """
 
 import os
@@ -39,7 +39,7 @@ from pytorch_lightning.cli import (
 )
 
 from data_module import YourDataModule
-from training_module import ThresholdSweep
+from training_module import TrainingRockpoolModule
 
 # Path to the default configuration file
 CONFIG_NAME = os.path.join("config", "train.yaml")
@@ -144,7 +144,7 @@ def cli_main(args: Optional[List[str]] = None):
         cli_main(["test", "--ckpt_path", "path/to/checkpoint.ckpt"])
     """
     cli = LightningCLI(
-        model_class=ThresholdSweep,
+        model_class=TrainingRockpoolModule,
         datamodule_class=YourDataModule,
         save_config_callback=SaveConfigCallbackMLFlow,
         args=args,
