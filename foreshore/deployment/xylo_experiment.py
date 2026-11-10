@@ -5,7 +5,7 @@ import matplotlib.pyplot as plt
 import matplotlib.gridspec as gridspec
 from torchmetrics import ConfusionMatrix as confmat_torch
 from rockpool.transform import quantize_methods as q
-from utils.model_validation_utils import (
+from foreshore.utils.model_validation_utils import (
     confmat_elements,
     load_ckpt_into_backbone,
     predict_most_active_neuron,

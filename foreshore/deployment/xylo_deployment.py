@@ -3,10 +3,10 @@ import time
 import samna
 import numpy as np
 import pytorch_lightning as pl
-from utils.xylohdk_utils import find_xylo
-from deployment.xylo_experiment import XyloExperiment
-from utils.audio_test_utils import get_wave_object
-from data_preparation.prepare_evaluation_data import (
+from foreshore.utils.xylohdk_utils import find_xylo
+from foreshore.deployment.xylo_experiment import XyloExperiment
+from foreshore.utils.audio_test_utils import get_wave_object
+from foreshore.data_preparation.prepare_evaluation_data import (
     prepare_evaluation_data,
     prepare_audio_paths,
 )

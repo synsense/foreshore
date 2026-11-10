@@ -2,7 +2,7 @@ import os
 import numpy as np
 from scipy.io import wavfile
 import matplotlib.pyplot as plt
-from chirp_gen import ChirpGen
+from foreshore.debugging.chirp_gen import ChirpGen
 from foreshore.utils.xylohdk_utils import find_xylo
 from foreshore.utils.audio_test_utils import get_wave_object
 
