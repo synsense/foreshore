@@ -17,6 +17,7 @@ It also handles the logging of the metrics and loss.
 See also the train_rare_sound tutorial (/docs/tutorial_rare_sound/train_rare_sound.ipynb) to see how the TrainingRocpoolModule is used in the training pipeline.
 """
 
+
 def unpack_metrics_dict(metrics_dict: Dict[str, Dict]):
     """Unpack keys with multiple stages, such as "train, test.
 
@@ -59,7 +60,7 @@ class TrainingRockpoolModule(LightningModule):
         hp_metric: Identifier of metric in `metrics["test"]` that is to be logged as hp_metric
         monitored_thresholds (List): List of thresholds to threshold the membrane potential (Vmem) of the output neurons to calculate different metrics.
         sweep_threhsold (bool): If True, we performed a threshold sweep. The Vmem of the output neurons are thresholded with each of the thresholds specified in `monitored_thresholds`.
-            If the membrane potential is greater than the threshold, we register a spike for that paritcular neuron on that specific time step. 
+            If the membrane potential is greater than the threshold, we register a spike for that paritcular neuron on that specific time step.
             The spiking output is then used to compute the metrics.
     """
 
@@ -208,8 +209,8 @@ class TrainingRockpoolModule(LightningModule):
         - Vmem of readout neurons are thresholded with the range of thresholds specified in monitored_thresholds.
         - Each metric specified in the validation metrics will be calculated for each of these threshold values.
         - The model with the best accuracy is saved along with the threshold values.
-        
-        The goal is to align the prediction of model prediction of model to the final inference of Xylo HW (spike-based not Vmem-based). 
+
+        The goal is to align the prediction of model prediction of model to the final inference of Xylo HW (spike-based not Vmem-based).
         """
         prediction = None
         # pass data through model
@@ -236,7 +237,7 @@ class TrainingRockpoolModule(LightningModule):
                     all_monitored_metrics[key] = value
 
             self.register_best_metric(metric_dict=all_monitored_metrics, stage="valid")
-        
+
         # Non scalar metrics
         self.accumulate_non_scalar_metrics(
             stage="valid",
@@ -261,10 +262,10 @@ class TrainingRockpoolModule(LightningModule):
         - Vmem of readout neurons are thresholded with the range of thresholds specified in monitored_thresholds.
         - Each metric specified in the test metrics will be calculated for each of these threshold values.
         - The model with the best accuracy is saved along with the threshold values.
-        
-        The goal is to align the prediction of model prediction of model to the final inference of Xylo HW (spike-based not Vmem-based). 
+
+        The goal is to align the prediction of model prediction of model to the final inference of Xylo HW (spike-based not Vmem-based).
         """
-        prediction = None        
+        prediction = None
         self.model.reset_state()
         signal, target = batch
         out = self.model(signal.float()).to(self.device)
@@ -338,7 +339,7 @@ class TrainingRockpoolModule(LightningModule):
         """
         Log metrics for a given stage in the experiment.
 
-        If trained with sweep_thresholds, this function will log each metric result using each of the given thresholds. 
+        If trained with sweep_thresholds, this function will log each metric result using each of the given thresholds.
         The register_best_metric and fluctuation of the best threshold across the each stage (training, validation and test) will also be logged.
 
         Args:

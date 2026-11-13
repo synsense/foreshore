@@ -26,7 +26,7 @@ In this tutorial you can also run the experiment with a previously trained model
 """
 
 # ------------------------------------------- TEST PARAMS ------------------------------------------- #
-device_type = "XyloA3" # XyloA2 or XyloA3
+device_type = "XyloA3"  # XyloA2 or XyloA3
 record_power = False
 record_states = False
 output_mode = "Vmem"

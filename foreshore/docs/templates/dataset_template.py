@@ -20,6 +20,7 @@ on how to modify and extend this code to your data. In that tutorial we use the 
 The structure of the data and labels will define the functions needed for your specific Dataset.
 """
 
+
 def default_classes():
     """
     Define the default classes to use for the dataset.

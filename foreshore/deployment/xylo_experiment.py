@@ -11,6 +11,7 @@ from foreshore.utils.model_validation_utils import (
     predict_most_active_neuron,
 )
 
+
 class XyloExperiment:
     """
     XyloExperiment contains all the shared functions to run a xylo experiment using one of the following modes:

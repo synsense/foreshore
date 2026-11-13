@@ -52,7 +52,7 @@ class AmplitudeScale:
     Normalizes the signal to the maximum amplitude value,
     for which AFE filters operates correctly
 
-    The default value for max_amplitude (158e-3) is determined by the hardware specifications 
+    The default value for max_amplitude (158e-3) is determined by the hardware specifications
     and the filter parameters of Xylo AFE.
 
     Args:

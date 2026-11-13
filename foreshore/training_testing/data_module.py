@@ -25,6 +25,7 @@ See also the train_rare_sound tutorial (/docs/tutorial_rare_sound/train_rare_sou
 
 from foreshore.utils.cache_utils import create_config_str
 
+
 class ForeshoreDataModule(pl.LightningDataModule):
     """
     Load and preprocess the data for a given dataset `DataSet`.

@@ -1,9 +1,10 @@
 from samna.flasher import *
 
+
 def find_xylo(device_type, set_up_clock=False, clk_rate=None):
     """
     Finds a connected Xylo device.
-    The Rockpool functions to find a Xylo device is different for each model, 
+    The Rockpool functions to find a Xylo device is different for each model,
     this function receives the device_type parameter (XyloA2 or XyloA3) and imports the corresponding function.
     Additionally, the function imports the set_xylo_core_clock_freq that allow the user to change the clock rate
     of the Xylo board, for example, for power measurements.
@@ -52,9 +53,10 @@ def update_fpga_firmware(firmware_path):
     program_fpga_flash(d, firmware_path)  # you don't need to unplug the board
     print_firmware_info_from_device(d)
 
+
 if __name__ == "__main__":
     """
-    Download the latest firmware of your device and update the paths below to be able 
+    Download the latest firmware of your device and update the paths below to be able
     to update the firmware and fpga-firmware.
     """
     firmware_path = "/.../Xylo_firmware/motherBoardV2_0_14_0.img"
