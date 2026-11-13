@@ -17,9 +17,9 @@ We recommend to do a CUDA installation for `torch`. This installation requires t
 Once you have installed `Rockpool` and `torch`, you can continue with the installation of the packages in the `requirements.txt ` file 
 
 ## Installation
-The simplest way to install Foreshore is by using pip to download and install the latest version from PyPI.
+The simplest way to install Foreshore is from PyPI:
 ```
-pip install -e .
+pip install foreshore
 ```
 
 ## Dataset
