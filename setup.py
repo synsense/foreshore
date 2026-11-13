@@ -2,7 +2,7 @@ from setuptools import setup
 
 setup(
     name="foreshore",
-    version="0.0.1",
+    version="0.0.1.dev",
     description="Python package for training a network with Rockpool.",
     url="https://gitlab.com/synsense/thunder-experiments/rockpool_training_pipeline",
     author="Karla Burelo and Vanessa Leite",
