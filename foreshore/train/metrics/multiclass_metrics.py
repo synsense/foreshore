@@ -3,7 +3,7 @@ from torch import Tensor
 from typing import Optional
 from torch import FloatTensor
 
-# from predictions import Predict
+from foreshore.train.predictions import Predict
 from torchmetrics.utilities.compute import _safe_divide
 from .stat_scores import __torch2ts_scalar
 from torchmetrics.classification.stat_scores import BinaryStatScores

@@ -6,11 +6,12 @@ from torchmetrics.utilities.compute import _safe_divide
 import torch.nn.functional as F
 
 __all__ = [
+    "BinaryMultiThresholdPrediction",
     "BinarySamplePrediction",
-    "Predict",
     "BinarySamplePrediction_PerSecond",
     "BinarySamplePrediction_with_delay",
     "NonBinarySamplePrediction",
+    "Predict",
 ]
 
 
