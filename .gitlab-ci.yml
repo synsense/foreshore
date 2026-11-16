@@ -40,7 +40,7 @@ unit_tests_clean:
     - pip install --upgrade pip
 #    - pip install torch torchvision --index-url https://download.pytorch.org/whl/cu126
     - pip install --upgrade samna
-    - pip install --upgrade ".[all]" --no-cache-dir
+    - pip install . --no-cache-dir
 #    - pip install --upgrade sinabs-exodus --no-build-isolation --no-cache-dir || exit_code=$?
 #    - if [ $exit_code -ne 0 ]; then echo "Exodus could not be installed"; fi;
 
@@ -65,7 +65,7 @@ docs_build:
   allow_failure: true
   before_script:
     - pip install --upgrade pip
-    - pip install ".[all]" --no-cache-dir
+    - pip install . --no-cache-dir
 
   script:
     - sphinx-build -b html docs docs/_build/html
