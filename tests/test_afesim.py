@@ -1,6 +1,7 @@
 import numpy as np
 import pytest
 
+
 def test_afesim_transform():
     """
     with a synthetic data tests afesim output shape and max_spike_per raster_period
@@ -26,6 +27,7 @@ def test_afesim_transform():
     assert spikes.shape == (n_channels, sl / raster_period)
     assert spikes.max() <= max_spike
     assert spikes.sum() > 0
+
 
 def test_afesim3_transform():
     """
