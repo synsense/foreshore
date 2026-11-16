@@ -16,6 +16,5 @@ setup(
         "jsonargparse>=4.52.0",
         "bitstruct>=8.23.0",
         "mlflow>=3.17.1",
-        "sinabs-exodus",
     ],
 )
