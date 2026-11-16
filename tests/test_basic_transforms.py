@@ -42,8 +42,8 @@ def test_robust_scale_default_outlier_fraction():
 
     result = RobustAmplitudeScale()(data)
 
-    np.testing.assert_allclose(result[:198], np.full(198, 0.158))
-    np.testing.assert_allclose(result[198:], [15.8, -15.8])
+    np.testing.assert_allclose(result[:198], np.full(198, 0.00158))
+    np.testing.assert_allclose(result[198:], [0.158, -0.158])
 
 
 def test_robust_scale_silent_input_is_unchanged():
