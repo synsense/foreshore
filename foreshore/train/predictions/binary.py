@@ -8,8 +8,8 @@ import torch.nn.functional as F
 __all__ = [
     "BinaryMultiThresholdPrediction",
     "BinarySamplePrediction",
-    "BinarySamplePrediction_PerSecond",
-    "BinarySamplePrediction_with_delay",
+    "BinarySamplePredictionPerSecond",
+    "BinarySamplePredictionWithDelay",
     "NonBinarySamplePrediction",
     "Predict",
 ]
@@ -115,7 +115,7 @@ class BinaryMultiThresholdPrediction(Predict):
         return multithreshold_prediction  # batch_size x monitored_threhsolds
 
 
-class BinarySamplePrediction_PerSecond(Predict):
+class BinarySamplePredictionPerSecond(Predict):
     """Computes the binary classification decision of the network over the entire sample and with one prediction in second. I.e. the
     output is a list of decisions (one decision per second).
 
@@ -176,7 +176,7 @@ class BinarySamplePrediction_PerSecond(Predict):
         return torch.stack(preds_per_sec)  # batch_size
 
 
-class BinarySamplePrediction_with_delay(BinarySamplePrediction):
+class BinarySamplePredictionWithDelay(BinarySamplePrediction):
     """Computes the binary classification decision of the network over the entire sample. I.e. the
     output is a single decision without time dimension.
 

@@ -3,8 +3,8 @@ import torch
 from foreshore.train.predictions import (
     BinarySamplePrediction,
     BinaryMultiThresholdPrediction,
-    BinarySamplePrediction_PerSecond,
-    BinarySamplePrediction_with_delay,
+    BinarySamplePredictionPerSecond,
+    BinarySamplePredictionWithDelay,
 )
 
 
@@ -65,7 +65,7 @@ def test_binary_prediction_per_second(signal_type):
     signal[2, 11, 0] = amplitude
     signal[3, :, 0] = amplitude
 
-    predictor = BinarySamplePrediction_PerSecond(
+    predictor = BinarySamplePredictionPerSecond(
         signal_type=signal_type,
         dt=0.25,
         threshold=threshold if signal_type == "vmem" else None,
@@ -93,7 +93,7 @@ def test_binary_prediction_per_second_discards_partial_second():
     # Only the incomplete final second contains activity.
     signal[:, 8:, 0] = 1.0
 
-    predictor = BinarySamplePrediction_PerSecond(
+    predictor = BinarySamplePredictionPerSecond(
         signal_type="spikes",
         dt=0.25,
     )
@@ -118,7 +118,7 @@ def test_binary_prediction_with_delay(signal_type):
     signal[2, [2, 7], 0] = amplitude  # Before and after onset.
     # Sample 3 remains silent.
 
-    predictor = BinarySamplePrediction_with_delay(
+    predictor = BinarySamplePredictionWithDelay(
         signal_delay=4,
         signal_type=signal_type,
         threshold=threshold if signal_type == "vmem" else None,
@@ -144,7 +144,7 @@ def test_binary_prediction_with_delay_at_sample_boundaries(signal_delay):
     """
     signal = torch.ones(3, 10, 1)
 
-    predictor = BinarySamplePrediction_with_delay(
+    predictor = BinarySamplePredictionWithDelay(
         signal_delay=signal_delay,
         signal_type="spikes",
     )
@@ -163,8 +163,8 @@ def test_binary_prediction_with_delay_at_sample_boundaries(signal_delay):
 @pytest.mark.parametrize(
     "predictor_class, kwargs",
     [
-        (BinarySamplePrediction_PerSecond, {"dt": 0.25}),
-        (BinarySamplePrediction_with_delay, {"signal_delay": 4}),
+        (BinarySamplePredictionPerSecond, {"dt": 0.25}),
+        (BinarySamplePredictionWithDelay, {"signal_delay": 4}),
     ],
 )
 def test_binary_predictors_threshold_override(predictor_class, kwargs):
@@ -200,8 +200,8 @@ def test_binary_predictors_threshold_override(predictor_class, kwargs):
 @pytest.mark.parametrize(
     "predictor_class, kwargs",
     [
-        (BinarySamplePrediction_PerSecond, {"dt": 0.25}),
-        (BinarySamplePrediction_with_delay, {"signal_delay": 4}),
+        (BinarySamplePredictionPerSecond, {"dt": 0.25}),
+        (BinarySamplePredictionWithDelay, {"signal_delay": 4}),
     ],
 )
 def test_binary_predictors_vmem_requires_threshold(predictor_class, kwargs):
@@ -217,8 +217,8 @@ def test_binary_predictors_vmem_requires_threshold(predictor_class, kwargs):
 @pytest.mark.parametrize(
     "predictor_class, kwargs",
     [
-        (BinarySamplePrediction_PerSecond, {"dt": 0.25}),
-        (BinarySamplePrediction_with_delay, {"signal_delay": 4}),
+        (BinarySamplePredictionPerSecond, {"dt": 0.25}),
+        (BinarySamplePredictionWithDelay, {"signal_delay": 4}),
     ],
 )
 def test_binary_predictors_reject_invalid_signal_type(predictor_class, kwargs):
@@ -239,11 +239,11 @@ def test_binary_predictors_reject_invalid_signal_type(predictor_class, kwargs):
             {"monitored_thresholds": [0.25, 0.5]},
         ),
         (
-            BinarySamplePrediction_PerSecond,
+            BinarySamplePredictionPerSecond,
             {"signal_type": "spikes", "dt": 0.25},
         ),
         (
-            BinarySamplePrediction_with_delay,
+            BinarySamplePredictionWithDelay,
             {"signal_type": "spikes", "signal_delay": 4},
         ),
     ],
