@@ -29,19 +29,31 @@ class RobustAmplitudeScale:
     max_robust_amplitude: float = 158e-3
     outlier_percent: float = 0.01
 
+    def __post_init__(self):
+        if not 0 <= self.outlier_percent < 1:
+            raise ValueError("outlier_percent must be in the range [0, 1).")
+
     def __call__(self, data: np.ndarray) -> np.ndarray:
+        if data.size == 0:
+            return data
 
         sorted_amplitudes = np.sort(np.abs(data.ravel()))
+        max_amplitude = sorted_amplitudes[-1]
 
-        robust_amplitude_index = int(
-            len(sorted_amplitudes) * (1 - self.outlier_percent)
+        # Preserve silent input and avoid division by zero.
+        if max_amplitude == 0:
+            return data
+
+        # Keep the index valid when outlier_percent is zero.
+        robust_amplitude_index = min(
+            int(len(sorted_amplitudes) * (1 - self.outlier_percent)),
+            len(sorted_amplitudes) - 1,
         )
         robust_amplitude = sorted_amplitudes[robust_amplitude_index]
 
+        # Fall back to peak scaling when the robust reference is zero.
         if robust_amplitude == 0:
-            # input signal consists of just outlier section
-            # then: try to limit the amplitude of the outlier
-            return data / np.max(np.abs(data.ravel())) * self.max_robust_amplitude
+            robust_amplitude = max_amplitude
 
         return data / robust_amplitude * self.max_robust_amplitude
 
