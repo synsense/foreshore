@@ -8,7 +8,6 @@ from foreshore.train.loss import (
     VmemLoss,
     SpikeLoss,
     MultilabelBinaryPeakLoss,
-    BinaryLatencyControlPeakLoss,
 )
 
 
@@ -372,84 +371,6 @@ def test_multilabel_loss_restarts_at_audio_peak():
     assert_scalar_loss(compute_loss(criterion, output, target), 0.25)
 
 
-# ----------------------- BinaryLatencyControlPeakLoss --------------------- #
-
-
-def test_latency_loss_weighted_components():
-    """
-    Checks pre-reaction suppression, reaction peak activity, post-reaction activity, and weighted negative-sample suppression.
-    """
-    output = torch.tensor(
-        [
-            [[1.0], [1.0], [2.0], [1.0], [0.0], [0.0]],
-            [[1.0], [1.0], [1.0], [1.0], [1.0], [1.0]],
-        ]
-    )
-    target = torch.tensor([1, 0])
-
-    criterion = BinaryLatencyControlPeakLoss(
-        max_interval=2,
-        weight_nontarget=2.0,
-        reaction_window=[2, 4],
-    )
-
-    # Peak: 0; pre: 1; post: 0.25; non-target: 2 * 1.
-    assert_scalar_loss(compute_loss(criterion, output, target), 3.25)
-
-
-@pytest.mark.parametrize("end", [2, 4])
-def test_latency_loss_window_starting_at_zero(end):
-    """
-    Checks that an empty pre-reaction period is skipped safely, with and without a post-reaction period.
-    """
-    output = torch.zeros(2, 4, 1)
-    output[0, :end, 0] = 1.5
-    output[0, end:, 0] = 0.5
-    target = torch.tensor([1, 0])
-
-    criterion = BinaryLatencyControlPeakLoss(
-        max_interval=2,
-        weight_nontarget=1.0,
-        reaction_window=[0, end],
-    )
-
-    assert_scalar_loss(compute_loss(criterion, output, target), 0.0)
-
-
-def test_latency_loss_all_negative_batch():
-    """
-    Confirms that an entirely negative batch receives only the weighted suppression penalty.
-    """
-    output = torch.ones(2, 4, 1)
-    target = torch.zeros(2, dtype=torch.long)
-
-    criterion = BinaryLatencyControlPeakLoss(
-        max_interval=2,
-        weight_nontarget=3.0,
-        reaction_window=[1, 3],
-    )
-
-    assert_scalar_loss(compute_loss(criterion, output, target), 3.0)
-
-
-def test_latency_loss_restarts_within_reaction_window():
-    """
-    Checks that peak averaging restarts within the reaction window rather than reading outside it.
-    """
-    output = torch.zeros(2, 6, 1)
-    output[:, 3, 0] = 2.0
-    output[:, 4:, 0] = 0.5
-    target = torch.ones(2, dtype=torch.long)
-
-    criterion = BinaryLatencyControlPeakLoss(
-        max_interval=4,
-        weight_nontarget=1.0,
-        reaction_window=[1, 4],
-    )
-
-    assert_scalar_loss(compute_loss(criterion, output, target), 0.25)
-
-
 # ------------------------------ Validation ------------------------------- #
 
 PEAK_FACTORIES = [
@@ -464,10 +385,6 @@ PEAK_FACTORIES = [
     pytest.param(
         lambda interval: make_multilabel_loss(False, interval),
         id="multilabel_peak",
-    ),
-    pytest.param(
-        lambda interval: BinaryLatencyControlPeakLoss(interval, 1.0, [0, 4]),
-        id="latency_peak",
     ),
 ]
 
@@ -490,10 +407,6 @@ WINDOW_FACTORIES = [
     pytest.param(
         lambda window: SpikeLoss(window, 0.5, 0.0, 1.0, 1.0, 3),
         id="spike",
-    ),
-    pytest.param(
-        lambda window: BinaryLatencyControlPeakLoss(2, 1.0, window),
-        id="latency",
     ),
 ]
 
@@ -561,12 +474,6 @@ def test_window_losses_reject_invalid_reaction_window(factory, window):
             (2, 6, 1),
             [[0, 1, 0], [0, 0, 0]],
             id="multilabel_peak",
-        ),
-        pytest.param(
-            BinaryLatencyControlPeakLoss(2, 1.0, [1, 4]),
-            (2, 6, 1),
-            [[1], [0]],
-            id="latency_peak",
         ),
     ],
 )
