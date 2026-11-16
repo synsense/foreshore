@@ -18,7 +18,7 @@ black-check:
     - pip install black==26.10.0
 
   script:
-    - python -m black --check rockpool tests
+    - python -m black --check foreshore tests
 
 gpu_validation:
   stage: preliminaries
