@@ -6,7 +6,7 @@ def test_afesim_transform():
     with a synthetic data tests afesim output shape and max_spike_per raster_period
 
     """
-    from train.transforms.to_spike_transform import AfeSim
+    from foreshore.train.transforms.to_spike_transform import AfeSim
 
     np.random.seed(123)
     sr = 16_000  # sample rate
@@ -33,7 +33,7 @@ def test_afesim3_transform():
     with a synthetic data tests afesim output shape and max_spike_per raster_period
 
     """
-    from train.transforms.to_spike_transform import AFESim3
+    from foreshore.train.transforms.to_spike_transform import AFESim3
 
     np.random.seed(123)
     fs = 16_000
