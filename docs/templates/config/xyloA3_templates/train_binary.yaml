@@ -79,7 +79,7 @@ trainer:
   devices: 1
   max_epochs: 2
   callbacks:
-    - class_path: foreshore.training_testing.weights_checkpoint.WeightsOnlyCheckpoint
+    - class_path: foreshore.train.weights_checkpoint.WeightsOnlyCheckpoint
       init_args:
         dirpath: null
         filename: epoch={epoch:02d}-balanced_acc={BalancedAccuracy:.4f}-th={th}

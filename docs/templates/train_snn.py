@@ -7,13 +7,13 @@ is managed via YAML files and automatically saved to MLFlow for each run.
 
 Usage:
     # Training:
-    python training_testing/train_snn.py fit --config config/train.yaml
+    python train/train_snn.py fit --config config/train.yaml
 
     # Testing:
-    python training_testing/train_snn.py test --ckpt_path=CKPT_PATH --config config/train.yaml
+    python train/train_snn.py test --ckpt_path=CKPT_PATH --config config/train.yaml
 
     # Debugging (automatically uses config when running under debugger):
-    python training_testing/train_snn.py  # (with debugger attached)
+    python train/train_snn.py  # (with debugger attached)
 
 Configuration:
     - Default config: config/train.yaml

@@ -1,6 +1,6 @@
 import pytest
 import torch
-from foreshore.training_testing.predictions import (
+from foreshore.train.predictions import (
     BinarySamplePrediction,
     BinaryMultiThresholdPrediction,
     BinarySamplePrediction_PerSecond,

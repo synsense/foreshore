@@ -7,13 +7,13 @@ is managed via YAML files and automatically saved to MLFlow for each run.
 
 Usage:
     # Training:
-    python training_testing/train_snn.py fit --config config/train.yaml
+    python train/train_snn.py fit --config config/train.yaml
 
     # Testing:
-    python training_testing/train_snn.py test --ckpt_path=CKPT_PATH --config config/train.yaml
+    python train/train_snn.py test --ckpt_path=CKPT_PATH --config config/train.yaml
 
     # Debugging (automatically uses config when running under debugger):
-    python training_testing/train_snn.py  # (with debugger attached)
+    python train/train_snn.py  # (with debugger attached)
 
 Configuration:
     - Default config: config/train.yaml
@@ -40,7 +40,7 @@ from pytorch_lightning.cli import (
 
 os.environ["MLFLOW_ALLOW_FILE_STORE"] = "true"
 from data_module_rare_sound import RaresoundsDataModule
-from foreshore.training_testing.training_module import TrainingRockpoolModule
+from foreshore.train.training_module import TrainingRockpoolModule
 
 CONFIG_NAME = os.path.join("train_rare_sound.yaml")
 

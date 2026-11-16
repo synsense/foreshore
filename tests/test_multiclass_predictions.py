@@ -1,6 +1,6 @@
 import pytest
 import torch
-from foreshore.training_testing.predictions import PredictOnlyActive, PredictMostActive
+from foreshore.train.predictions import PredictOnlyActive, PredictMostActive
 
 
 @pytest.fixture

@@ -7,7 +7,7 @@ from foreshore.docs.tutorial_rare_sound.MIVIAAudioEvents import (
     MIVIAAudioEvents,
 )
 from foreshore.utils.cache_utils import create_config_str
-from foreshore.training_testing.data_module import ForeshoreDataModule
+from foreshore.train.data_module import ForeshoreDataModule
 
 
 class RaresoundsDataModule(ForeshoreDataModule):
