@@ -1,7 +1,7 @@
 from typing import Optional
 import torch
 from torchmetrics.metric import Metric
-from predictions import Predict
+from foreshore.train.predictions import Predict
 
 
 def __torch2ts_scalar(cls: Metric) -> Metric:
