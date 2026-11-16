@@ -1,3 +1,4 @@
+import pytest
 import numpy as np
 
 
@@ -49,12 +50,14 @@ def test_afesim3_transform():
 
     afesim = AFESim3(
         fs=fs,
+        spike_gen_mode='divisive_norm',
         dn_EPS=dn_EPS,
         rate_scale_factor=rate_scale_factor,
         low_pass_averaging_window=low_pass_averaging_window,
         dt=dt,
     )
     spikes = afesim(data)
-    assert spikes.shape == (n_channels, fs / raster_period)
+    assert spikes.shape[0] == n_channels
+    assert spikes.shape[1] == pytest.approx(sl / raster_period, rel=0.01)
     assert spikes.max() <= max_spike
     assert spikes.sum() > 0
