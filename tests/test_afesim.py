@@ -50,7 +50,7 @@ def test_afesim3_transform():
 
     afesim = AFESim3(
         fs=fs,
-        spike_gen_mode='divisive_norm',
+        spike_gen_mode="divisive_norm",
         dn_EPS=dn_EPS,
         rate_scale_factor=rate_scale_factor,
         low_pass_averaging_window=low_pass_averaging_window,
