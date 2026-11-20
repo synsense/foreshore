@@ -30,7 +30,7 @@ gpu_validation:
     - nvidia-smi
     - which nvcc
 
-unit_tests_clean:
+unit_tests:
   stage: test
   image: "registry.gitlab.com/synsense/rockpool/known_good:latest"
   tags:
@@ -38,11 +38,8 @@ unit_tests_clean:
 
   before_script:
     - pip install --upgrade pip
-#    - pip install torch torchvision --index-url https://download.pytorch.org/whl/cu126
     - pip install --upgrade samna
     - pip install . --no-cache-dir
-#    - pip install --upgrade sinabs-exodus --no-build-isolation --no-cache-dir || exit_code=$?
-#    - if [ $exit_code -ne 0 ]; then echo "Exodus could not be installed"; fi;
 
   script:
     - pytest -v tests/ --random-order
