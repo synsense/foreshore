@@ -44,30 +44,31 @@ unit_tests:
   script:
     - pytest -v tests/ --random-order
 
-documentation_linting:
+.docs_base:
   stage: docs
   image: "registry.gitlab.com/synsense/rockpool/known_good:latest"
   allow_failure: true
   needs: []
+  cache:
+    paths:
+      - .cache/pip
   before_script:
+    - export PIP_CACHE_DIR="$CI_PROJECT_DIR/.cache/pip"
     - pip install --upgrade pip
     - pip install . --no-cache-dir
-    - pip install myst-nb
+    - pip install myst-nb sphinx-gallery pbr sphinx-rtd-theme --cache-dir "$PIP_CACHE_DIR"
 
+
+documentation_linting:
+  extends: .docs_base
   script:
     - sphinx-build -n -b dummy docs docs/_build/html
 
 docs_build:
-  stage: docs
-  image: "registry.gitlab.com/synsense/rockpool/known_good:latest"
-  allow_failure: true
-  before_script:
-    - pip install --upgrade pip
-    - pip install . --no-cache-dir
-    - pip install myst-nb
-
+  extends: .docs_base
   script:
     - sphinx-build -b html docs docs/_build/html
+
 
   artifacts:
     paths:
