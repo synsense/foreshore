@@ -76,7 +76,7 @@ docs_build:
 
 dist_build:
   stage: build
-  needs: ["unit_tests_clean"]
+  needs: ["unit_tests"]
 
   before_script:
     - pip install --upgrade pip
