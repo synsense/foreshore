@@ -5,8 +5,8 @@ try:
 except PackageNotFoundError:
     foreshore_version = "0.0.0.dev0"
 
-html_title = foreshore_version
-
+release = foreshore_version
+version = ".".join(release.split(".")[:2])
 
 project = "Foreshore"
 copyright = "2026-present, SynSense"
@@ -23,41 +23,37 @@ extensions = [
     "sphinx.ext.autosummary",
     "sphinx.ext.viewcode",
     "sphinx.ext.graphviz",
-    "sphinx_gallery.gen_gallery",
 ]
 
 myst_enable_extensions = [
     "dollarmath",
     "amsmath",
 ]
+# MyST settings
+suppress_warnings = ["myst.header"]
+nb_execution_timeout = 300
+
+# Execute every notebook on every documentation build
+nb_execution_mode = "force"
+nb_execution_timeout = 300
 
 autodoc_typehints = "both"
-
-sphinx_gallery_conf = {
-    "examples_dirs": "gallery/",  # path to your example scripts
-    "gallery_dirs": "auto_examples",  # path to where to save gallery generated output
-    # "backreferences_dir": "gen_modules/backreferences",
-    "doc_module": ("foreshore",),
-    "download_all_examples": False,
-}
 
 # Napoleon settings
 napoleon_google_docstring = True
 napoleon_numpy_docstring = True
 
-# MyST settings
-suppress_warnings = ["myst.header"]
-nb_execution_timeout = 300
-templates_path = ["_templates"]
-
-exclude_patterns = ["_build", "**.ipynb_checkpoints"]
-
+exclude_patterns = [
+    "_build",
+    "**/.ipynb_checkpoints",
+    "templates/config/xyloA2_templates",
+    "templates/config/xyloA3_templates",
+    "tutorial_rare_sound/experiments/trained_checkpoints",
+    "tutorial_rare_sound/experiments/validated_results",
+]
 html_theme = "sphinx_rtd_theme"
-html_logo = "_static/sinabs-logo-lowercase-whitebg.png"
 html_show_sourcelink = True
 html_sourcelink_suffix = ""
-
-html_static_path = ["_static"]
 
 html_theme_options = {
     "repository_url": "https://github.com/synsense/foreshore",
