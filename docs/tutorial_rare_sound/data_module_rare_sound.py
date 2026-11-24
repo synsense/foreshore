@@ -2,7 +2,7 @@ import os
 import numpy as np
 from tonic import DiskCachedDataset
 from typing import Callable, Iterable, Optional, Tuple, Union
-from foreshore.docs.tutorial_rare_sound.MIVIAAudioEvents import (
+from MIVIAAudioEvents import (
     DATA_PATH,
     MIVIAAudioEvents,
 )
