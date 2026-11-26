@@ -51,6 +51,12 @@ exclude_patterns = [
     "tutorial_rare_sound/experiments/trained_checkpoints",
     "tutorial_rare_sound/experiments/validated_results",
 ]
+
+nb_execution_excludepatterns = [
+"tutorial_rare_sound/train_rare_sound.ipynb",
+"debugging/AFE_chirp_test.ipynb",
+
+]
 html_theme = "sphinx_rtd_theme"
 html_show_sourcelink = True
 html_sourcelink_suffix = ""
