@@ -1,6 +1,6 @@
 # Rockpool training pipeline
 This repository provides a training pipeline example for Rockpool.
-The training_testing folder contains the scripts needed to perform a training loop. 
+The `train` folder contains the scripts needed to perform a training loop.
 We provide metrics, predictions, transforms, and loss functions that we have previosly used to train models for our Xylo boards.
 The TrainingRockpoolModule is a LightningModule based module that handles the training pipeline with some particular additions that are necessary for training a model for Xylo.
 
@@ -48,7 +48,7 @@ The information in the yaml file contains:
 Once the user has updated their Dataset as well as their DataModule, they can run a training experiment:
 - open a terminal 
 - go to the parent folder of this repository
-- run `python training_testing/train_snn.py fit --config config/train.yaml`
+- run `python train/train_snn.py fit --config config/train.yaml`
 
 Where `train.yaml` should include the user's specifications for the training.
 

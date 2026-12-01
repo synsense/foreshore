@@ -1,3 +1,0 @@
-direct_cached_data=/opt/hdds/karla6/mivia-audio-events/cached_data/afesim3_external/cache/8d3171790fe2ae84296becd8a7c8d516ba13d330
-config_data=/experiments/trained_checkpoints/ba641d5f5e714a08b4b801d4b1fa919f/config_file_rare_sound.json
-
