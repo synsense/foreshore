@@ -500,7 +500,7 @@ class XyloMonitorExperiment(XyloExperiment):
         """
         if input_path is None:
             if data_json_config is not None:
-                json_config=data_json_config
+                json_config = data_json_config
             else:
                 # Find data.txt file
                 data_txt_file = os.path.join(self.model_path, "data.txt")
@@ -511,7 +511,7 @@ class XyloMonitorExperiment(XyloExperiment):
         input_path = prepare_audio_paths(
             json_config=json_config, partition=self.partition
         )
-        self.labels = []    
+        self.labels = []
         self.input_data = input_path
         for i, data in enumerate(self.input_data):
             num_label = data["label"]
