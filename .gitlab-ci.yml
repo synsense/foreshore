@@ -8,11 +8,9 @@ stages:
   - build
   - deploy
 
-
 black-check:
   stage: preliminaries
   needs: []
-  image: "registry.gitlab.com/synsense/rockpool/known_good:latest"
   before_script:
     - pip install --upgrade pip
     - pip install black==26.10.0
@@ -22,17 +20,16 @@ black-check:
 
 gpu_validation:
   stage: preliminaries
-  image: "registry.gitlab.com/synsense/rockpool/known_good:latest"
   allow_failure: true
   tags:
     - cuda
+
   script:
     - nvidia-smi
     - which nvcc
 
 unit_tests:
   stage: test
-  image: "registry.gitlab.com/synsense/rockpool/known_good:latest"
   tags:
     - cuda
 
@@ -46,18 +43,18 @@ unit_tests:
 
 .docs_base:
   stage: docs
-  image: "registry.gitlab.com/synsense/rockpool/known_good:latest"
   allow_failure: true
   needs: []
+
   cache:
     paths:
       - .cache/pip
+
   before_script:
     - export PIP_CACHE_DIR="$CI_PROJECT_DIR/.cache/pip"
     - pip install --upgrade pip
     - pip install . --no-cache-dir
     - pip install myst-nb sphinx-gallery pbr sphinx-rtd-theme --cache-dir "$PIP_CACHE_DIR"
-
 
 documentation_linting:
   extends: .docs_base
@@ -69,7 +66,6 @@ docs_build:
   script:
     - sphinx-build -b html docs docs/_build/html
 
-
   artifacts:
     paths:
       - docs/_build/html
@@ -77,35 +73,53 @@ docs_build:
 
 dist_build:
   stage: build
-  needs: ["unit_tests"]
+  needs:
+    - job: unit_tests
+      artifacts: false
 
   before_script:
     - pip install --upgrade pip
-    - pip install wheel
+    - pip install build
 
   script:
-    - python setup.py sdist
+    - python -m build
 
   artifacts:
     paths:
-      - dist
-     
+      - dist/
+    expire_in: 1 week
+
+verify_release_tag:
+  stage: deploy
+  needs: []
+
+  rules:
+    - if: '$CI_COMMIT_TAG =~ /^v[0-9]+\.[0-9]+\.[0-9]+$/'
+
+  script:
+    - |
+      git fetch origin master --depth=1
+      git merge-base --is-ancestor "$CI_COMMIT_SHA" origin/master
+
 pypi_deploy:
   stage: deploy
-  when: manual
+  needs:
+    - job: dist_build
+      artifacts: true
+    - job: verify_release_tag
+      artifacts: false
 
-  only:
-    - master
+  environment:
+    name: pypi
 
-  dependencies:
-    - dist_build
+  id_tokens:
+    PYPI_ID_TOKEN:
+      aud: pypi
 
-  before_script:
-    - pip install --upgrade pip
-    - pip install -U twine
+  rules:
+    - if: '$CI_COMMIT_TAG =~ /^v[0-9]+\.[0-9]+\.[0-9]+$/'
+      when: manual
 
-  variables:
-    TWINE_USERNAME: "__token__"
-    TWINE_PASSWORD: $PYPI_PASSWORD
   script:
-    - python -m twine upload dist/*
+    - pip install --upgrade pip twine
+    - python -m twine upload --non-interactive dist/*
