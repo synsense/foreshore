@@ -1,3 +1,4 @@
+from pathlib import Path
 from setuptools import setup
 
 # Read the contents of your README file
