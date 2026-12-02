@@ -2,12 +2,13 @@ from setuptools import setup
 
 setup(
     name="foreshore",
-    version="0.0.1.dev",
+    version="0.0.2",
     description="Python package for training a network with Rockpool.",
     url="https://gitlab.com/synsense/thunder-experiments/rockpool_training_pipeline",
     author="Karla Burelo and Vanessa Leite",
     author_email="support@synsense.ai",
     license="Apache-2.0",
+    license_files=("LICENSE",),
     install_requires=[
         "rockpool",
         "torch",

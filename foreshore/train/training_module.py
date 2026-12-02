@@ -6,8 +6,8 @@ from rockpool.nn.modules import TorchModule
 from pytorch_lightning import LightningModule
 from torchmetrics import Accuracy, Metric, MetricCollection
 from typing import Callable, Dict, Optional, List, Tuple, Union
-from foreshore.training_testing.loss import BaseLoss
-from foreshore.training_testing.metrics.non_scalar_metrics import BaseNonScalarMetric
+from foreshore.train.loss import BaseLoss
+from foreshore.train.metrics.non_scalar_metrics import BaseNonScalarMetric
 
 """
 This script includes the TrainingRockpoolModule that Foreshore uses to train your model.

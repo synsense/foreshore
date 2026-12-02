@@ -78,7 +78,7 @@ class XyloExperiment:
             # XyloExperiment will save the results on the library's 'experiments' folder
             results_save_path = self.model_path.split("experiments")[0]
         else:
-            results_save_path = repo_path
+            results_save_path = os.getcwd()
         folder_names = [
             "experiments/",
             "validated_results/",

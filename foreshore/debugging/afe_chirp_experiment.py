@@ -66,6 +66,7 @@ class AFE_chirp_experiment:
         duration_input_signal=2,
         add_silence_period=False,
         experiment_tag=None,
+        output_path=None,
     ):
         """
         Instantiates AFE_chirp_experiment
@@ -76,6 +77,7 @@ class AFE_chirp_experiment:
             experiment_tag (str): extra tag name to add to the experiment results filename to identify a specific experiment. For example, let's say the user
             would like to run two experiments with the same parameters but changing the distance between speaker and xylo board. Then the user can add
             a "_distance_5cm" and "_distance_10cm" to the results filename and compare them later. Default to None
+            output_path (str): path where the afe results will be saved
 
         """
 
@@ -85,7 +87,7 @@ class AFE_chirp_experiment:
         self.fmin = CHIRP_PARAMETERS["fmin"]
         self.fmax = CHIRP_PARAMETERS["fmax"]
         self.num_bits_Q = CHIRP_PARAMETERS["num_bits_Q"]
-
+        self.output_path = output_path
         self.prepare_folders()
         self.generate_chirp_file_name_tag(experiment_tag=experiment_tag)
         # Load or generate chirp data
@@ -101,8 +103,11 @@ class AFE_chirp_experiment:
             - results of the test
             - figures
         """
-        folders = ["afe_test_resutls", f"chirp_test"]
-        test_results_path = debug_path
+        folders = ["afe_test_results", f"chirp_test"]
+        if self.output_path is None:
+            test_results_path = os.getcwd()
+        else:
+            test_results_path = self.output_path
         for name in folders:
             test_results_path = os.path.join(test_results_path, name)
             if not os.path.exists(test_results_path):

@@ -481,7 +481,7 @@ class XyloMonitorExperiment(XyloExperiment):
                 dn_active=divisive_norm,
             )
 
-    def load_input_data(self, input_path=None):
+    def load_input_data(self, input_path=None, data_json_config=None):
         """
         By default, we provide the trained model together with a config.json file for XyloMonitor.
         This json file includes the paths to the audios that will be used for the experiment
@@ -499,12 +499,18 @@ class XyloMonitorExperiment(XyloExperiment):
             input_path (str, optional): specific path to a config.json file created by the user. Defaults to None.
         """
         if input_path is None:
-            # Find data.txt file
-            data_txt_file = os.path.join(self.model_path, "data.txt")
+            if data_json_config is not None:
+                json_config = data_json_config
+            else:
+                # Find data.txt file
+                data_txt_file = os.path.join(self.model_path, "data.txt")
+                with open(data_txt_file, "r") as f:
+                    data = dict(line.strip().split("=", 1) for line in f)
+                json_config = data["config_data"]
 
-            input_path = prepare_audio_paths(
-                txt_file=data_txt_file, partition=self.partition
-            )
+        input_path = prepare_audio_paths(
+            json_config=json_config, partition=self.partition
+        )
         self.labels = []
         self.input_data = input_path
         for i, data in enumerate(self.input_data):
