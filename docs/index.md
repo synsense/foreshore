@@ -1,11 +1,10 @@
 # Foreshore documentation
 
-Documentation and runnable tutorials for Foreshore.
-
 ```{toctree}
-:maxdepth: 2
-:caption: The basics
+:maxdepth: 1
+:caption: About Foreshore
 
+about
 ```
 
 ```{toctree}
