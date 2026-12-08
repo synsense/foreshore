@@ -59,6 +59,8 @@ Once the user has updated their Dataset as well as their DataModule, they can ru
 
 Where `train.yaml` should include the user's specifications for the training.
 
+Note that in the tutorial examples we use LIFExodus. [Sinabs-exodus](https://github.com/synsense/sinabs-exodus) is a plugin to the sinabs spiking neural network library. It can provide massive speedups in training and inference on GPU. If for some reason you are unable to use Sinabs-exodus, you can also use `LIFTorch` as neuron_model instead.
+
 We recommend to save the results under  `./experiments/trained_checkpoints/`
 In the example `train.yaml` file, this path is already set as an example
 (See logger under the trainer section)
