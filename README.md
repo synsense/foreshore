@@ -1,5 +1,6 @@
-# Rockpool training pipeline
-This repository provides a training pipeline example for Rockpool.
+# Foreshore - the Rockpool training pipeline
+This library provides a training pipeline for Rockpool.
+
 The `train` folder contains the scripts needed to perform a training loop.
 We provide metrics, predictions, transforms, and loss functions that we have previosly used to train models for our Xylo boards.
 The TrainingRockpoolModule is a LightningModule based module that handles the training pipeline with some particular additions that are necessary for training a model for Xylo.
@@ -17,9 +18,15 @@ We recommend to do a CUDA installation for `torch`. This installation requires t
 Once you have installed `Rockpool` and `torch`, you can continue with the installation of the packages in the `requirements.txt ` file 
 
 ## Installation
+
 The simplest way to install Foreshore is from PyPI:
 ```
 pip install foreshore
+```
+
+If you want to compile the docs, you can do:
+```
+pip install foreshore[docs]
 ```
 
 ## Dataset
@@ -51,6 +58,8 @@ Once the user has updated their Dataset as well as their DataModule, they can ru
 - run `python train/train_snn.py fit --config config/train.yaml`
 
 Where `train.yaml` should include the user's specifications for the training.
+
+Note that in the tutorial examples we use LIFExodus. [Sinabs-exodus](https://github.com/synsense/sinabs-exodus) is a plugin to the sinabs spiking neural network library. It can provide massive speedups in training and inference on GPU. If for some reason you are unable to use Sinabs-exodus, you can also use `LIFTorch` as neuron_model instead.
 
 We recommend to save the results under  `./experiments/trained_checkpoints/`
 In the example `train.yaml` file, this path is already set as an example
